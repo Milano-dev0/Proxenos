@@ -8,7 +8,8 @@ Licence: CC BY 4.0 (see `LICENSE-content.md`). The amounts are test values, **no
 
 - A year is 365 days × 96 quarter-hours = 35,040 slots on the Dutch local clock (Europe/Amsterdam). On the spring daylight-saving day the missing hour is copied from the hour before. On the autumn day the repeated hour is dropped. 29 February is dropped.
 - kWh per slot; "slot 40" is 10:00–10:15.
-- Battery losses: the round-trip efficiency η is split evenly, √η on charging and √η on discharging. Batteries start empty.
+- Battery losses: the round-trip efficiency η is split evenly, √η on charging and √η on discharging. Batteries start empty. The power limit (kW ÷ 4 per slot) applies to the energy drawn from or delivered to the grid and home side.
+- Shifting: the energy actually moved (capped at the evening load) is divided over the appliances **in proportion to what each requested**. Each appliance becomes a 1-hour block spread evenly over its 4 slots. Blocks are placed one after another, each at the cheapest start slot; when several start slots cost the same, the earliest wins.
 
 ## Test tariffs
 
@@ -34,7 +35,7 @@ Load 0.1 kWh in every slot. PV 0.3 kWh in slots 40–55 (10:00–13:45) every da
 | Export per year | 3.2 × 365 | 1168 kWh | `gridFlows` H1 |
 | Self-consumption | (4.8 − 3.2) / 4.8 | 1/3 | `selfConsumption` |
 | Bill, fixed one rate | 2920 × 0.30 + 1168 × 0.026033 | **€ 906.41** | `bill` H1 one rate |
-| Bill, dal € 0.20 from 23:00 to 07:00 | (2920 − 1168) × 0.30 + 1168 × 0.20 + 30.41 | **€ 789.61** | `bill` H1 dal |
+| Bill, dal € 0.20 from 23:00 to 07:00 | (2920 − 1168) × 0.30 + 1168 × 0.20 + 30.41 (the export cost, 1168 × 0.026033) | **€ 789.61** | `bill` H1 dal |
 | Bill, dynamic, spot € 0.10 flat | 2920 × (0.10 + 0.02 + 0.10) × 1.21 − 1168 × (0.10 − 0.01) = 777.30 − 105.12 | **€ 672.18** | `bill` dynamic |
 | Bill, dynamic, spot −0.05 while exporting | export revenue (−0.05 − 0.01) × 1168 = −70.08, so 672.18 + 105.12 + 70.08 | **€ 847.38** | `bill` negative spot |
 
@@ -66,4 +67,4 @@ No load, no PV. Prices: € 0.05 in slots 8–15 (02:00–03:45), € 0.40 in sl
 | Verbruik verschuiven | 438 × (0.30 − 0.023967) = **€ 120.90** | **€ 142.80** |
 | Dynamisch + verschuiven | 848.01 − 908.70 + 86.37 = **€ 25.68** | 906.41 − 908.70 + 86.37 = **€ 84.08** |
 
-The dynamic bill is 2920 × 0.3872 − 1168 × 0.19 = 1130.62 − 221.92 = 908.70. Shifting 438 kWh into surplus saves 438 × (0.3872 − 0.19) = 86.37. The gap between the two cards is 95.22 or 58.72. That's clear with a € 25 threshold, but "te klein" with a € 100 threshold.
+The dynamic bill is 2920 × 0.3872 − 1168 × 0.19 = 1130.62 − 221.92 = 908.70. Shifting 438 kWh into surplus saves 438 × (0.3872 − 0.19) = 86.37. The gap between the two cards, from the unrounded amounts, is 95.23 or 58.72. That's clear with a € 25 threshold, but "te klein" with a € 100 threshold.
