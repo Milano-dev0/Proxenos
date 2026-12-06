@@ -73,6 +73,26 @@ describe('toLocalGrid', () => {
     const half = points(Date.UTC(2024, 11, 31, 23), Date.UTC(2025, 5, 30, 22), H, () => 1);
     expect(() => toLocalGrid(half, 60, 'repeat')).toThrow(/12 months/);
   });
+
+  it('throws on two years of input instead of keeping the first', () => {
+    const two = points(Date.UTC(2023, 11, 31, 23), Date.UTC(2025, 11, 31, 23), H, () => 1);
+    expect(() => toLocalGrid(two, 60, 'repeat')).toThrow(/12 months/);
+  });
+
+  it('throws when the step does not match stepMin', () => {
+    expect(() => toLocalGrid(y2025(() => 1, Q), 60, 'split')).toThrow(/step/);
+  });
+
+  it('throws on a missing hour outside the DST switch', () => {
+    const pts = y2025(() => 1).filter((_, i) => i !== 1000);
+    expect(() => toLocalGrid(pts, 60, 'repeat')).toThrow(/step/);
+  });
+
+  it('throws on a value that is not a number', () => {
+    const pts = y2025(() => 1);
+    pts[500].value = NaN;
+    expect(() => toLocalGrid(pts, 60, 'repeat')).toThrow(/value/);
+  });
 });
 
 describe('weekdaysOf', () => {

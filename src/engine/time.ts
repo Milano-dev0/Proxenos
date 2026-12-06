@@ -44,6 +44,18 @@ export function toLocalGrid(
   mode: 'repeat' | 'split',
 ): { values: Series; firstLocalDate: string } {
   const per = stepMin / 15;
+  const stepMs = stepMin * 60_000;
+  // Strict input: equal steps, finite values, exactly one local year from 00:00 to 00:00.
+  // With that, a gap or a repeated slot below can only come from the DST switch.
+  for (let j = 0; j < points.length; j++) {
+    if (!Number.isFinite(points[j].value)) throw new Error(`toLocalGrid: value at ${j} is not a number`);
+    if (j > 0 && points[j].utcMs - points[j - 1].utcMs !== stepMs) throw new Error(`toLocalGrid: step at ${j} is not ${stepMin} min`);
+  }
+  const first = points.length ? local(points[0].utcMs) : null;
+  const end = points.length ? local(points[points.length - 1].utcMs + stepMs) : null;
+  if (!first || !end || first.min !== 0 || end.min !== 0 || end.y !== first.y + 1 || end.m !== first.m || end.d !== first.d) {
+    throw new Error('toLocalGrid: input does not cover 12 months from local midnight');
+  }
   const values = series(NaN);
   for (const p of points) {
     const t = local(p.utcMs);
@@ -62,8 +74,7 @@ export function toLocalGrid(
     if (++gap > 4 || i < 4) throw new Error('toLocalGrid: input does not cover 12 months');
     values[i] = values[i - 4]; // spring-forward gap
   }
-  const f = local(points[0].utcMs);
-  return { values, firstLocalDate: `${f.y}-${pad(f.m)}-${pad(f.d)}` };
+  return { values, firstLocalDate: `${first.y}-${pad(first.m)}-${pad(first.d)}` };
 }
 
 /** Weekday (0 = Sunday) of each grid day, dated within the 12-month window starting at `firstLocalDate`. */
