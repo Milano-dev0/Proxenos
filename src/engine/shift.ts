@@ -46,10 +46,19 @@ export function shiftLoad(load: Series, pv: Series, flex: Flex, w: ShiftWindows,
     for (let q = evFrom; q < evTo; q++) eveningLoad += out[base + q];
     const moved = Math.min(requested, eveningLoad);
     if (moved <= 0) continue;
-    for (let q = evFrom; q < evTo; q++) out[base + q] -= (out[base + q] * moved) / eveningLoad;
 
     for (const e of perDay) {
-      const share = (e * moved) / requested / BLOCK;
+      const amount = (e * moved) / requested;
+      const share = amount / BLOCK;
+      // what taking `amount` out of the evening saves, in proportion to the evening load
+      let evening = 0;
+      let saved = 0;
+      for (let q = evFrom; q < evTo; q++) {
+        const i = base + q;
+        evening += out[i];
+        saved += out[i] * (pv[i] >= out[i] ? unit.exp[i] : unit.imp[i]);
+      }
+      saved *= amount / evening;
       let best = w.dayStartMin / 15;
       let bestCost = Infinity;
       for (let s = w.dayStartMin / 15; s <= lastStart; s++) {
@@ -64,6 +73,8 @@ export function shiftLoad(load: Series, pv: Series, flex: Flex, w: ShiftWindows,
           best = s;
         }
       }
+      if (bestCost >= saved - 1e-12) continue; // moving would not pay: leave it in the evening
+      for (let q = evFrom; q < evTo; q++) out[base + q] -= (out[base + q] * amount) / evening;
       for (let k = 0; k < BLOCK; k++) out[base + best + k] += share;
     }
   }

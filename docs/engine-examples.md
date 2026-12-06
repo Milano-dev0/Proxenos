@@ -9,7 +9,7 @@ Licence: CC BY 4.0 (see `LICENSE-content.md`). The amounts are test values, **no
 - A year is 365 days × 96 quarter-hours = 35,040 slots on the Dutch local clock (Europe/Amsterdam). On the spring daylight-saving day the missing hour is copied from the hour before. On the autumn day the repeated hour is dropped. 29 February is dropped.
 - kWh per slot; "slot 40" is 10:00–10:15.
 - Battery losses: the round-trip efficiency η is split evenly, √η on charging and √η on discharging. Batteries start empty. The power limit (kW ÷ 4 per slot) applies to the energy drawn from or delivered to the grid and home side.
-- Shifting: the energy actually moved (capped at the evening load) is divided over the appliances **in proportion to what each requested**. Each appliance becomes a 1-hour block spread evenly over its 4 slots. Blocks are placed one after another, each at the cheapest start slot; when several start slots cost the same, the earliest wins.
+- Shifting: the energy actually moved (capped at the evening load) is divided over the appliances **in proportion to what each requested**. Each appliance becomes a 1-hour block spread evenly over its 4 slots. Blocks are placed one after another, each at the cheapest start slot; when several start slots cost the same, the earliest wins. A block only moves if its new place costs less than what taking it out of the evening saves; otherwise it stays in the evening (for example when the evening already falls in a cheap dal window).
 
 ## Test tariffs
 

@@ -59,6 +59,13 @@ describe('shiftLoad', () => {
     expect(added(out, load, 40, 56)).toBeCloseTo(2, 9);
   });
 
+  it('leaves the load in the evening when moving it would cost more', () => {
+    const load = heavyEvening();
+    const imp = daily((q) => (q >= 76 ? 0.1 : 0.3)); // dal from 19:00, no PV
+    const out = shiftLoad(load, series(0), flex, w, { imp, exp: series(0.05) });
+    expect(out).toEqual(load);
+  });
+
   it('H1: 1.2 kWh a day moves into surplus, so 438 kWh less import and export a year', () => {
     const { load, pv } = h1();
     const before = gridFlows(load, pv);
