@@ -22,11 +22,12 @@ export interface ShiftWindows {
 const BLOCK = 4; // 1-hour block per appliance
 
 /**
- * Move flexible appliance energy from the evening into the best daytime hour of the same day:
- * the most PV surplus, or the lowest price when `price` is given. Returns a new series; the total is unchanged.
+ * Move flexible appliance energy from the evening into the daytime hour of the same day where it costs least:
+ * energy covered by PV surplus costs the export value it no longer earns (`unit.exp`), the rest the import
+ * rate of that slot (`unit.imp`, so dal and dynamic prices count). Returns a new series; the total is unchanged.
  * ponytail: weekly counts spread evenly as fractional energy per day; upgrade: discrete cycles on chosen days
  */
-export function shiftLoad(load: Series, pv: Series, flex: Flex, w: ShiftWindows, price?: Series): Series {
+export function shiftLoad(load: Series, pv: Series, flex: Flex, w: ShiftWindows, unit: { imp: Series; exp: Series }): Series {
   const out = load.slice();
   const perDay = [
     (flex.washesPerWeek * flex.washKwh) / 7,
@@ -50,15 +51,16 @@ export function shiftLoad(load: Series, pv: Series, flex: Flex, w: ShiftWindows,
     for (const e of perDay) {
       const share = (e * moved) / requested / BLOCK;
       let best = w.dayStartMin / 15;
-      let bestScore = -Infinity;
+      let bestCost = Infinity;
       for (let s = w.dayStartMin / 15; s <= lastStart; s++) {
-        let score = 0;
+        let cost = 0;
         for (let k = 0; k < BLOCK; k++) {
           const i = base + s + k;
-          score += price ? -price[i] : pv[i] - out[i];
+          const fromSurplus = Math.min(share, Math.max(0, pv[i] - out[i]));
+          cost += fromSurplus * unit.exp[i] + (share - fromSurplus) * unit.imp[i];
         }
-        if (score > bestScore) {
-          bestScore = score;
+        if (cost < bestCost - 1e-12) {
+          bestCost = cost;
           best = s;
         }
       }

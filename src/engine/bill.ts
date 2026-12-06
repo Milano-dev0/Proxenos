@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Flows } from './battery';
-import { DAYS, SLOTS, SLOTS_PER_DAY, type Series } from './time';
+import { DAYS, SLOTS, SLOTS_PER_DAY, series, type Series } from './time';
 
 export interface TaxAssumptions {
   energyTaxPerKwh: number; // excl. VAT
@@ -50,21 +50,31 @@ export function dalMask(w: DalWindow, weekdays: Uint8Array): Uint8Array {
   return mask;
 }
 
-/** Yearly cost in euros, net of the tax refund. `spot` is €/kWh excl. VAT. */
-export function bill(f: Flows, c: Contract, t: TaxAssumptions, ctx: { dal: Uint8Array; spot: Series }): number {
-  let total = c.fixedPerYear - t.taxRefundPerYear;
+/** € per imported kWh and € earned per exported kWh, per slot. `spot` is €/kWh excl. VAT. */
+export function unitPrices(c: Contract, t: TaxAssumptions, ctx: { dal: Uint8Array; spot: Series }): { imp: Series; exp: Series } {
+  const imp = series();
+  const exp = series();
   if (c.kind === 'fixed') {
     // ponytail: bare tariff derived from the normal rate; upgrade to a separate input if contracts show a different one
     const bare = c.normalPerKwh / (1 + t.vat) - t.energyTaxPerKwh;
     const exportValue = Math.max(c.feedInPerKwh, t.minFeedInShare * bare) - c.feedInCostPerKwh;
     for (let i = 0; i < SLOTS; i++) {
-      total += f.imp[i] * (ctx.dal[i] ? c.dalPerKwh : c.normalPerKwh) - f.exp[i] * exportValue;
+      imp[i] = ctx.dal[i] ? c.dalPerKwh : c.normalPerKwh;
+      exp[i] = exportValue;
     }
   } else {
     for (let i = 0; i < SLOTS; i++) {
-      const spot = ctx.spot[i];
-      total += f.imp[i] * (spot + c.markupPerKwh + t.energyTaxPerKwh) * (1 + t.vat) - f.exp[i] * (spot - c.feedInFeePerKwh);
+      imp[i] = (ctx.spot[i] + c.markupPerKwh + t.energyTaxPerKwh) * (1 + t.vat);
+      exp[i] = ctx.spot[i] - c.feedInFeePerKwh;
     }
   }
+  return { imp, exp };
+}
+
+/** Yearly cost in euros, net of the tax refund. */
+export function bill(f: Flows, c: Contract, t: TaxAssumptions, ctx: { dal: Uint8Array; spot: Series }): number {
+  const u = unitPrices(c, t, ctx);
+  let total = c.fixedPerYear - t.taxRefundPerYear;
+  for (let i = 0; i < SLOTS; i++) total += f.imp[i] * u.imp[i] - f.exp[i] * u.exp[i];
   return total;
 }

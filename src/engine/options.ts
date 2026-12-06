@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { battery, gridFlows, type BatterySpec, type Flows } from './battery';
-import { bill, type Contract, type DynamicContract, type TaxAssumptions } from './bill';
+import { bill, unitPrices, type Contract, type DynamicContract, type TaxAssumptions } from './bill';
 import { shiftLoad, type Flex, type ShiftWindows } from './shift';
 import type { Series } from './time';
 
@@ -53,8 +53,9 @@ export function runOnce(h: Household, p: RunParams): RunResult {
   const current: Contract =
     h.current.kind === 'fixed' ? { ...h.current, feedInCostPerKwh: p.feedInCostPerKwh } : h.current;
   const isDynamic = (c: Contract) => c.kind === 'dynamic';
-  const cost = (f: Flows, c: Contract) => bill(f, c, p.tax, { dal: h.dal, spot: p.spot });
-  const shifted = (c: Contract) => shiftLoad(h.load, h.pv, h.flex, h.windows, isDynamic(c) ? p.spot : undefined);
+  const ctx = { dal: h.dal, spot: p.spot };
+  const cost = (f: Flows, c: Contract) => bill(f, c, p.tax, ctx);
+  const shifted = (c: Contract) => shiftLoad(h.load, h.pv, h.flex, h.windows, unitPrices(c, p.tax, ctx));
 
   const base = cost(gridFlows(h.load, h.pv), current);
   const variant = (label: string, f: Flows, c: Contract, sizeKwh?: BatterySize): Variant => {

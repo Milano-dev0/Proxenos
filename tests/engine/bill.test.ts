@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
 import { gridFlows } from '../../src/engine/battery';
-import { bill, dalMask, type DynamicContract, type FixedContract, type TaxAssumptions } from '../../src/engine/bill';
+import { bill, dalMask, unitPrices, type DynamicContract, type FixedContract, type TaxAssumptions } from '../../src/engine/bill';
 import { SLOTS, series, slotIndex, weekdaysOf } from '../../src/engine/time';
 import { daily, h1 } from './households';
 
@@ -53,6 +53,22 @@ describe('bill: fixed contract', () => {
   it('adds the fixed costs and subtracts the tax refund', () => {
     const b = bill(h1Flows(), { ...fixed, fixedPerYear: 100 }, { ...tax, taxRefundPerYear: 600 }, { dal: noDal, spot: series(0) });
     expect(b).toBeCloseTo(906.41 + 100 - 600, 2);
+  });
+});
+
+describe('unitPrices', () => {
+  it('fixed: normal or dal per slot in, max(compensation, 50% bare) - feed-in cost out', () => {
+    const dal = dalMask({ startMin: 23 * 60, endMin: 7 * 60, weekends: false, holidays: [] }, weekdaysOf('2025-01-01'));
+    const u = unitPrices({ ...fixed, dalPerKwh: 0.2 }, tax, { dal, spot: series(0) });
+    expect(u.imp[0]).toBe(0.2);
+    expect(u.imp[slotIndex(1, 1, 12 * 60)]).toBe(0.3);
+    expect(u.exp[0]).toBeCloseTo(-0.026033, 6);
+  });
+
+  it('dynamic: (spot + markup + tax) x (1 + VAT) in, spot - fee out', () => {
+    const u = unitPrices(dynamic, tax, { dal: noDal, spot: series(0.2) });
+    expect(u.imp[0]).toBeCloseTo(0.3872, 9);
+    expect(u.exp[0]).toBeCloseTo(0.19, 9);
   });
 });
 

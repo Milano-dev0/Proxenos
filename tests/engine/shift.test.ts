@@ -15,6 +15,8 @@ const flex: Flex = {
   evKwhPerWeek: 0,
   evHomeDaytime: false,
 };
+// One-rate fixed contract from bill.test: import 0.30, export value -0.026033
+const oneRate = { imp: series(0.3), exp: series(-0.026033) };
 const evening = (q: number) => q >= 76 && q < 88;
 const heavyEvening = () => daily((q) => (evening(q) ? 1 : 0.1));
 const added = (after: Float64Array, before: Float64Array, from: number, to: number) => {
@@ -26,34 +28,41 @@ const added = (after: Float64Array, before: Float64Array, from: number, to: numb
 describe('shiftLoad', () => {
   it('keeps the yearly total', () => {
     const load = heavyEvening();
-    expect(sum(shiftLoad(load, h1().pv, flex, w))).toBeCloseTo(sum(load), 9);
+    expect(sum(shiftLoad(load, h1().pv, flex, w, oneRate))).toBeCloseTo(sum(load), 9);
   });
 
   it('puts the moved blocks in the PV window (day 0)', () => {
     const load = heavyEvening();
-    const out = shiftLoad(load, h1().pv, flex, w);
+    const out = shiftLoad(load, h1().pv, flex, w, oneRate);
     expect(added(out, load, 40, 56)).toBeCloseTo(2, 9);
     expect(added(out, load, 0, 96)).toBeCloseTo(2, 9);
   });
 
   it('moves at most the evening load', () => {
     const { load, pv } = h1(); // evening 12 x 0.1 = 1.2 kWh < 2 requested
-    const out = shiftLoad(load, pv, flex, w);
+    const out = shiftLoad(load, pv, flex, w, oneRate);
     expect(added(out, load, 0, 96)).toBeCloseTo(1.2, 9);
     expect(sum(out.subarray(76, 88))).toBeCloseTo(0, 9);
   });
 
-  it('follows the cheapest daytime hour when prices are given', () => {
+  it('without PV, follows the cheapest daytime import hour', () => {
     const load = heavyEvening();
-    const price = daily((q) => (q >= 60 && q < 64 ? 0.05 : 0.2)); // dip at 15:00
-    const out = shiftLoad(load, series(0), { ...flex, dishwasherDaytime: false }, w, price);
+    const imp = daily((q) => (q >= 60 && q < 64 ? 0.05 : 0.2)); // dip at 15:00
+    const out = shiftLoad(load, series(0), { ...flex, dishwasherDaytime: false }, w, { imp, exp: series(0.1) });
     expect(added(out, load, 60, 64)).toBeCloseTo(1, 9);
+  });
+
+  it('on flat dynamic prices, still prefers PV surplus (exporting earns less than importing costs)', () => {
+    // dynamic at spot 0.20: import (0.20 + 0.02 + 0.10) x 1.21 = 0.3872, export 0.19
+    const load = heavyEvening();
+    const out = shiftLoad(load, h1().pv, flex, w, { imp: series(0.3872), exp: series(0.19) });
+    expect(added(out, load, 40, 56)).toBeCloseTo(2, 9);
   });
 
   it('H1: 1.2 kWh a day moves into surplus, so 438 kWh less import and export a year', () => {
     const { load, pv } = h1();
     const before = gridFlows(load, pv);
-    const after = gridFlows(shiftLoad(load, pv, flex, w), pv);
+    const after = gridFlows(shiftLoad(load, pv, flex, w, oneRate), pv);
     expect(sum(before.imp) - sum(after.imp)).toBeCloseTo(438, 6);
     expect(sum(before.exp) - sum(after.exp)).toBeCloseTo(438, 6);
   });
