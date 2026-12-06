@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { describe, expect, it } from 'vitest';
+import { gridFlows } from '../../src/engine/battery';
+import { shiftLoad, type Flex, type ShiftWindows } from '../../src/engine/shift';
+import { series } from '../../src/engine/time';
+import { daily, h1, sum } from './households';
+
+const w: ShiftWindows = { fromMin: 19 * 60, toMin: 22 * 60, dayStartMin: 7 * 60, dayEndMin: 19 * 60 };
+const flex: Flex = {
+  washesPerWeek: 7,
+  washKwh: 1,
+  dishwasherDaytime: true,
+  dishPerWeek: 7,
+  dishKwh: 1,
+  evKwhPerWeek: 0,
+  evHomeDaytime: false,
+};
+const evening = (q: number) => q >= 76 && q < 88;
+const heavyEvening = () => daily((q) => (evening(q) ? 1 : 0.1));
+const added = (after: Float64Array, before: Float64Array, from: number, to: number) => {
+  let s = 0;
+  for (let i = from; i < to; i++) s += Math.max(0, after[i] - before[i]);
+  return s;
+};
+
+describe('shiftLoad', () => {
+  it('keeps the yearly total', () => {
+    const load = heavyEvening();
+    expect(sum(shiftLoad(load, h1().pv, flex, w))).toBeCloseTo(sum(load), 9);
+  });
+
+  it('puts the moved blocks in the PV window (day 0)', () => {
+    const load = heavyEvening();
+    const out = shiftLoad(load, h1().pv, flex, w);
+    expect(added(out, load, 40, 56)).toBeCloseTo(2, 9);
+    expect(added(out, load, 0, 96)).toBeCloseTo(2, 9);
+  });
+
+  it('moves at most the evening load', () => {
+    const { load, pv } = h1(); // evening 12 x 0.1 = 1.2 kWh < 2 requested
+    const out = shiftLoad(load, pv, flex, w);
+    expect(added(out, load, 0, 96)).toBeCloseTo(1.2, 9);
+    expect(sum(out.subarray(76, 88))).toBeCloseTo(0, 9);
+  });
+
+  it('follows the cheapest daytime hour when prices are given', () => {
+    const load = heavyEvening();
+    const price = daily((q) => (q >= 60 && q < 64 ? 0.05 : 0.2)); // dip at 15:00
+    const out = shiftLoad(load, series(0), { ...flex, dishwasherDaytime: false }, w, price);
+    expect(added(out, load, 60, 64)).toBeCloseTo(1, 9);
+  });
+
+  it('H1: 1.2 kWh a day moves into surplus, so 438 kWh less import and export a year', () => {
+    const { load, pv } = h1();
+    const before = gridFlows(load, pv);
+    const after = gridFlows(shiftLoad(load, pv, flex, w), pv);
+    expect(sum(before.imp) - sum(after.imp)).toBeCloseTo(438, 6);
+    expect(sum(before.exp) - sum(after.exp)).toBeCloseTo(438, 6);
+  });
+});
