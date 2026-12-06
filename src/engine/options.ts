@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { battery, gridFlows, type BatterySpec, type Flows } from './battery';
+import { bill, type Contract, type DynamicContract, type TaxAssumptions } from './bill';
+import { shiftLoad, type Flex, type ShiftWindows } from './shift';
+import type { Series } from './time';
+
+export type CardId = 'niets' | 'verschuiven' | 'dynamisch' | 'batterij' | 'wachten';
+export const CARD_ORDER: CardId[] = ['niets', 'verschuiven', 'dynamisch', 'batterij', 'wachten'];
+
+export type BatterySize = 5 | 10;
+
+export interface Household {
+  load: Series;
+  pv: Series;
+  current: Contract;
+  dynamicOffer: DynamicContract;
+  flex: Flex;
+  windows: ShiftWindows;
+  dal: Uint8Array;
+}
+
+export interface RunParams {
+  spot: Series; // €/kWh excl. VAT
+  tax: TaxAssumptions;
+  feedInCostPerKwh: number; // replaces the current fixed contract's feed-in cost
+  roundTrip: number;
+  batteryCostPerYear: Record<BatterySize, number>;
+  batteryPrice: Record<BatterySize, number>;
+  batteryPriceDrop: number; // 0-1
+}
+
+export interface Variant {
+  label: string;
+  bill: number;
+  gross: number; // saving vs niets
+  net: number; // gross minus battery cost per year
+  sizeKwh?: BatterySize;
+}
+
+export interface RunResult {
+  cards: Record<CardId, { best: Variant; excluded: boolean }>;
+}
+
+// ponytail: battery power fixed at C/2; upgrade: move sizes and power to the tariffs config in M2
+const SPECS: Record<BatterySize, Omit<BatterySpec, 'roundTrip'>> = {
+  5: { capacityKwh: 5, powerKw: 2.5 },
+  10: { capacityKwh: 10, powerKw: 5 },
+};
+
+const best = (vs: Variant[]) => vs.reduce((a, b) => (b.net > a.net ? b : a));
+
+export function runOnce(h: Household, p: RunParams): RunResult {
+  const current: Contract =
+    h.current.kind === 'fixed' ? { ...h.current, feedInCostPerKwh: p.feedInCostPerKwh } : h.current;
+  const isDynamic = (c: Contract) => c.kind === 'dynamic';
+  const cost = (f: Flows, c: Contract) => bill(f, c, p.tax, { dal: h.dal, spot: p.spot });
+  const shifted = (c: Contract) => shiftLoad(h.load, h.pv, h.flex, h.windows, isDynamic(c) ? p.spot : undefined);
+
+  const base = cost(gridFlows(h.load, h.pv), current);
+  const variant = (label: string, f: Flows, c: Contract, sizeKwh?: BatterySize): Variant => {
+    const b = cost(f, c);
+    const gross = base - b;
+    return { label, bill: b, gross, net: gross - (sizeKwh ? p.batteryCostPerYear[sizeKwh] : 0), sizeKwh };
+  };
+
+  const niets = variant('huidig contract', gridFlows(h.load, h.pv), current);
+  const verschuiven = variant('huidig contract + verschuiven', gridFlows(shifted(current), h.pv), current);
+  const dyn = h.dynamicOffer;
+  const dynamisch = best([
+    variant('dynamisch', gridFlows(h.load, h.pv), dyn),
+    variant('dynamisch + verschuiven', gridFlows(shifted(dyn), h.pv), dyn),
+  ]);
+
+  const contracts: [string, Contract][] = isDynamic(current)
+    ? [['huidig dynamisch contract', current]]
+    : [['huidig contract', current], ['dynamisch', dyn]];
+  const batteries: Variant[] = [];
+  for (const size of [5, 10] as const) {
+    const spec = { ...SPECS[size], roundTrip: p.roundTrip };
+    for (const [name, c] of contracts) {
+      for (const shift of [false, true]) {
+        const load = shift ? shifted(c) : h.load;
+        const f = battery(load, h.pv, spec, isDynamic(c) ? p.spot : undefined);
+        batteries.push(variant(`batterij ${size} kWh + ${name}${shift ? ' + verschuiven' : ''}`, f, c, size));
+      }
+    }
+  }
+  const batterij = best(batteries);
+
+  const others = [niets, verschuiven, ...(isDynamic(current) ? [] : [dynamisch]), batterij];
+  const top = best(others);
+  // ponytail: a one-off price drop compared against first-year savings; upgrade: multi-year horizon
+  const drop = top === batterij && batterij.sizeKwh ? p.batteryPriceDrop * p.batteryPrice[batterij.sizeKwh] : 0;
+  const wachten: Variant = { label: 'een jaar wachten', bill: base, gross: 0, net: drop };
+
+  return {
+    cards: {
+      niets: { best: niets, excluded: false },
+      verschuiven: { best: verschuiven, excluded: false },
+      dynamisch: { best: dynamisch, excluded: isDynamic(current) },
+      batterij: { best: batterij, excluded: false },
+      wachten: { best: wachten, excluded: false },
+    },
+  };
+}
