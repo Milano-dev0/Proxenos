@@ -1,0 +1,83 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// One year = a fixed local-clock grid (Europe/Amsterdam) of 365 days x 96 quarter-hours.
+
+export const DAYS = 365;
+export const SLOTS_PER_DAY = 96;
+export const SLOTS = DAYS * SLOTS_PER_DAY; // 35,040
+
+export type Series = Float64Array;
+export const series = (fill = 0): Series => new Float64Array(SLOTS).fill(fill);
+
+const CUM_DAYS = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+
+export function slotIndex(month: number, day: number, minuteOfDay: number): number {
+  return (CUM_DAYS[month - 1] + day - 1) * SLOTS_PER_DAY + Math.floor(minuteOfDay / 15);
+}
+
+const fmt = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Europe/Amsterdam',
+  hourCycle: 'h23',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+function local(utcMs: number) {
+  const p: Record<string, string> = {};
+  for (const { type, value } of fmt.formatToParts(utcMs)) p[type] = value;
+  return { y: +p.year, m: +p.month, d: +p.day, min: +p.hour * 60 + +p.minute };
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/**
+ * Put a 12-month UTC series onto the local grid. `repeat` copies an hourly value to its
+ * quarters (prices); `split` divides it (energy). Feb 29 and the repeated autumn hour are
+ * dropped; the missing spring hour is copied from the hour before.
+ * ponytail: DST/leap normalised to a fixed local grid; upgrade to a UTC timeline if per-hour accuracy on 2 days/year matters
+ */
+export function toLocalGrid(
+  points: { utcMs: number; value: number }[],
+  stepMin: 15 | 60,
+  mode: 'repeat' | 'split',
+): { values: Series; firstLocalDate: string } {
+  const per = stepMin / 15;
+  const values = series(NaN);
+  for (const p of points) {
+    const t = local(p.utcMs);
+    if (t.m === 2 && t.d === 29) continue;
+    const s = slotIndex(t.m, t.d, t.min);
+    if (!Number.isNaN(values[s])) continue; // repeated autumn hour: keep the first
+    const v = mode === 'split' ? p.value / per : p.value;
+    for (let k = 0; k < per; k++) values[s + k] = v;
+  }
+  let gap = 0;
+  for (let i = 0; i < SLOTS; i++) {
+    if (!Number.isNaN(values[i])) {
+      gap = 0;
+      continue;
+    }
+    if (++gap > 4 || i < 4) throw new Error('toLocalGrid: input does not cover 12 months');
+    values[i] = values[i - 4]; // spring-forward gap
+  }
+  const f = local(points[0].utcMs);
+  return { values, firstLocalDate: `${f.y}-${pad(f.m)}-${pad(f.d)}` };
+}
+
+/** Weekday (0 = Sunday) of each grid day, dated within the 12-month window starting at `firstLocalDate`. */
+export function weekdaysOf(firstLocalDate: string): Uint8Array {
+  const [y, m, d] = firstLocalDate.split('-').map(Number);
+  const startIdx = CUM_DAYS[m - 1] + d - 1;
+  const out = new Uint8Array(DAYS);
+  for (let month = 1; month <= 12; month++) {
+    const len = (CUM_DAYS[month] ?? DAYS) - CUM_DAYS[month - 1];
+    for (let day = 1; day <= len; day++) {
+      const idx = CUM_DAYS[month - 1] + day - 1;
+      const year = idx >= startIdx ? y : y + 1;
+      out[idx] = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+    }
+  }
+  return out;
+}
