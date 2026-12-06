@@ -71,9 +71,14 @@ export function unitPrices(c: Contract, t: TaxAssumptions, ctx: { dal: Uint8Arra
   return { imp, exp };
 }
 
-/** Yearly cost in euros, net of the tax refund. */
-export function bill(f: Flows, c: Contract, t: TaxAssumptions, ctx: { dal: Uint8Array; spot: Series }): number {
-  const u = unitPrices(c, t, ctx);
+/** Yearly cost in euros, net of the tax refund. Pass `u` when the unit prices are already known. */
+export function bill(
+  f: Flows,
+  c: Contract,
+  t: TaxAssumptions,
+  ctx: { dal: Uint8Array; spot: Series },
+  u = unitPrices(c, t, ctx),
+): number {
   let total = c.fixedPerYear - t.taxRefundPerYear;
   for (let i = 0; i < SLOTS; i++) total += f.imp[i] * u.imp[i] - f.exp[i] * u.exp[i];
   return total;

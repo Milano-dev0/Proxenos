@@ -54,24 +54,25 @@ export function runOnce(h: Household, p: RunParams): RunResult {
     h.current.kind === 'fixed' ? { ...h.current, feedInCostPerKwh: p.feedInCostPerKwh } : h.current;
   const isDynamic = (c: Contract) => c.kind === 'dynamic';
   const ctx = { dal: h.dal, spot: p.spot };
-  const cost = (f: Flows, c: Contract) => bill(f, c, p.tax, ctx);
   const units = new Map<Contract, ReturnType<typeof unitPrices>>();
   const unit = (c: Contract) => units.get(c) ?? units.set(c, unitPrices(c, p.tax, ctx)).get(c)!;
+  const cost = (f: Flows, c: Contract) => bill(f, c, p.tax, ctx, unit(c));
+  const plain = gridFlows(h.load, h.pv);
   const shifts = new Map<Contract, Series>();
   const shifted = (c: Contract) => shifts.get(c) ?? shifts.set(c, shiftLoad(h.load, h.pv, h.flex, h.windows, unit(c))).get(c)!;
 
-  const base = cost(gridFlows(h.load, h.pv), current);
+  const base = cost(plain, current);
   const variant = (label: string, f: Flows, c: Contract, sizeKwh?: BatterySize): Variant => {
     const b = cost(f, c);
     const gross = base - b;
     return { label, bill: b, gross, net: gross - (sizeKwh ? p.batteryCostPerYear[sizeKwh] : 0), sizeKwh };
   };
 
-  const niets = variant('huidig contract', gridFlows(h.load, h.pv), current);
+  const niets = variant('huidig contract', plain, current);
   const verschuiven = variant('huidig contract + verschuiven', gridFlows(shifted(current), h.pv), current);
   const dyn = h.dynamicOffer;
   const dynamisch = best([
-    variant('dynamisch', gridFlows(h.load, h.pv), dyn),
+    variant('dynamisch', plain, dyn),
     variant('dynamisch + verschuiven', gridFlows(shifted(dyn), h.pv), dyn),
   ]);
 

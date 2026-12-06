@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { evaluate, runs, type Assumptions } from '../../src/engine/index';
 import { CARD_ORDER, runOnce } from '../../src/engine/options';
 import { series } from '../../src/engine/time';
-import { dynamicOffer, h1Household } from './households';
+import { daily, dynamicOffer, h1Household } from './households';
 
 const flat = (v: number) => series(v);
 const assumptions = (over: Partial<Assumptions> = {}): Assumptions => ({
@@ -87,9 +87,12 @@ describe('evaluate', () => {
     expect(card.paybackYears).toBeGreaterThan(0);
   });
 
-  it('runs a full year in under 2 s in Node (early warning only)', () => {
+  it('runs a full year with varying prices in under 750 ms in Node (3 s on a 4x throttled phone)', () => {
+    const shape = (night: number) => daily((q) => (q < 24 ? night : q >= 72 && q < 88 ? 0.15 : 0.09));
+    const a = assumptions({ spots: [shape(0.05), shape(0.02), shape(-0.01)] });
+    evaluate(h1Household(dynamicOffer), a); // warm-up (JIT)
     const t = performance.now();
-    evaluate(h1Household(), assumptions());
-    expect(performance.now() - t).toBeLessThan(2000);
+    evaluate(h1Household(), a);
+    expect(performance.now() - t).toBeLessThan(750);
   });
 });
