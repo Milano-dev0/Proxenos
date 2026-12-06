@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { describe, expect, it } from 'vitest';
+import { evaluate, runs, type Assumptions } from '../../src/engine/index';
+import { CARD_ORDER, runOnce } from '../../src/engine/options';
+import { series } from '../../src/engine/time';
+import { dynamicOffer, h1Household } from './households';
+
+const flat = (v: number) => series(v);
+const assumptions = (over: Partial<Assumptions> = {}): Assumptions => ({
+  spots: [flat(0.2), flat(0.2), flat(0.2)],
+  tax: { energyTaxPerKwh: 0.1, vat: 0.21, taxRefundPerYear: 0, minFeedInShare: 0.5 },
+  feedInCost: { low: 0.05, high: 0.1 },
+  roundTrip: { low: 0.85, high: 0.92 },
+  batteryPrice: { 5: { low: 5000, high: 7000 }, 10: { low: 8000, high: 11000 } },
+  lifetimeYears: { low: 10, high: 15 },
+  batteryPriceDrop: 0.1,
+  tieThreshold: 25,
+  ...over,
+});
+// Batteries priced out of reach, so they never win
+const noBattery = { batteryPrice: { 5: { low: 1e5, high: 1e5 }, 10: { low: 1e5, high: 1e5 } }, lifetimeYears: { low: 10, high: 10 } };
+
+describe('runs', () => {
+  it('makes 24 grid runs plus 3 midpoint runs', () => {
+    expect(runs(assumptions()).length).toBe(27);
+  });
+
+  it('folds lifetime into the battery cost corners: low = low price / long life, high = high price / short life', () => {
+    const r = runs(assumptions());
+    expect(r[0].batteryCostPerYear[5]).toBeCloseTo(5000 / 15, 9);
+    expect(r[1].batteryCostPerYear[5]).toBeCloseTo(7000 / 10, 9);
+  });
+
+  it('a user-edited value collapses its range', () => {
+    const r = runs(assumptions({ feedInCost: { low: 0.1, high: 0.1 } }));
+    expect(r.length).toBe(27);
+    expect(r.every((p) => p.feedInCostPerKwh === 0.1)).toBe(true);
+  });
+});
+
+describe('evaluate', () => {
+  it('is clear when one card beats every other by at least the threshold in every run', () => {
+    // verschuiven 121-143/yr vs dynamisch + verschuiven ~84/yr at spot 0.20; batteries priced out
+    const { verdict } = evaluate(h1Household(), assumptions(noBattery));
+    expect(verdict).toEqual({ clear: true, winner: 'verschuiven', contenders: ['verschuiven'] });
+  });
+
+  it('calls differences under the threshold a tie: "te klein"', () => {
+    const { verdict } = evaluate(h1Household(), assumptions({ ...noBattery, tieThreshold: 100 }));
+    expect(verdict.clear).toBe(false);
+    expect(verdict.winner).toBeUndefined();
+    expect(verdict.contenders).toEqual(expect.arrayContaining(['verschuiven', 'dynamisch']));
+  });
+
+  it('expected = the median of the three midpoint runs', () => {
+    const a = assumptions({ spots: [flat(0.1), flat(0.2), flat(0.15)] });
+    const mid = runs(a)[26]; // midpoint run on the 0.15 spot
+    expect(mid.spot[0]).toBe(0.15);
+    const expected = runOnce(h1Household(), mid).cards.dynamisch.best.net;
+    const card = evaluate(h1Household(), a).cards.find((c) => c.id === 'dynamisch')!;
+    expect(card.expected).toBeCloseTo(expected, 9);
+    expect(card.pess).toBeLessThanOrEqual(card.expected);
+    expect(card.opt).toBeGreaterThanOrEqual(card.expected);
+  });
+
+  it('keeps the fixed card order and leaves an excluded card out of the verdict', () => {
+    const r = evaluate(h1Household(dynamicOffer), assumptions({ tieThreshold: 1e9 }));
+    expect(r.cards.map((c) => c.id)).toEqual(CARD_ORDER);
+    expect(r.cards.find((c) => c.id === 'dynamisch')!.excluded).toBe(true);
+    expect(r.verdict.contenders).not.toContain('dynamisch');
+    expect(r.verdict.contenders).toEqual(['niets', 'verschuiven', 'batterij', 'wachten']);
+  });
+
+  it('gives a payback time for the battery card', () => {
+    const card = evaluate(h1Household(), assumptions()).cards.find((c) => c.id === 'batterij')!;
+    expect(card.paybackYears).toBeGreaterThan(0);
+  });
+
+  it('runs a full year in under 2 s in Node (early warning only)', () => {
+    const t = performance.now();
+    evaluate(h1Household(), assumptions());
+    expect(performance.now() - t).toBeLessThan(2000);
+  });
+});
