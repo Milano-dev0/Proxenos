@@ -55,7 +55,10 @@ export function runOnce(h: Household, p: RunParams): RunResult {
   const isDynamic = (c: Contract) => c.kind === 'dynamic';
   const ctx = { dal: h.dal, spot: p.spot };
   const cost = (f: Flows, c: Contract) => bill(f, c, p.tax, ctx);
-  const shifted = (c: Contract) => shiftLoad(h.load, h.pv, h.flex, h.windows, unitPrices(c, p.tax, ctx));
+  const units = new Map<Contract, ReturnType<typeof unitPrices>>();
+  const unit = (c: Contract) => units.get(c) ?? units.set(c, unitPrices(c, p.tax, ctx)).get(c)!;
+  const shifts = new Map<Contract, Series>();
+  const shifted = (c: Contract) => shifts.get(c) ?? shifts.set(c, shiftLoad(h.load, h.pv, h.flex, h.windows, unit(c))).get(c)!;
 
   const base = cost(gridFlows(h.load, h.pv), current);
   const variant = (label: string, f: Flows, c: Contract, sizeKwh?: BatterySize): Variant => {
@@ -81,7 +84,7 @@ export function runOnce(h: Household, p: RunParams): RunResult {
     for (const [name, c] of contracts) {
       for (const shift of [false, true]) {
         const load = shift ? shifted(c) : h.load;
-        const f = battery(load, h.pv, spec, isDynamic(c) ? p.spot : undefined);
+        const f = battery(load, h.pv, spec, isDynamic(c) ? unit(c) : undefined);
         batteries.push(variant(`batterij ${size} kWh + ${name}${shift ? ' + verschuiven' : ''}`, f, c, size));
       }
     }
