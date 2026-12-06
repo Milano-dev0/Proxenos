@@ -45,6 +45,16 @@ describe('evaluate', () => {
     expect(verdict).toEqual({ clear: true, winner: 'verschuiven', contenders: ['verschuiven'] });
   });
 
+  it('can clearly advise "niets doen": cards identical to it in every run do not count as a tie', () => {
+    // no flexible appliances (verschuiven = niets), dear dynamic offer, batteries priced out (wachten = 0)
+    const h = {
+      ...h1Household(),
+      dynamicOffer: { ...dynamicOffer, markupPerKwh: 0.1 },
+      flex: { washesPerWeek: 0, washKwh: 1, dishwasherDaytime: false, dishPerWeek: 0, dishKwh: 1, evKwhPerWeek: 0, evHomeDaytime: false },
+    };
+    expect(evaluate(h, assumptions(noBattery)).verdict).toEqual({ clear: true, winner: 'niets', contenders: ['niets'] });
+  });
+
   it('calls differences under the threshold a tie: "te klein"', () => {
     const { verdict } = evaluate(h1Household(), assumptions({ ...noBattery, tieThreshold: 100 }));
     expect(verdict.clear).toBe(false);
@@ -68,7 +78,8 @@ describe('evaluate', () => {
     expect(r.cards.map((c) => c.id)).toEqual(CARD_ORDER);
     expect(r.cards.find((c) => c.id === 'dynamisch')!.excluded).toBe(true);
     expect(r.verdict.contenders).not.toContain('dynamisch');
-    expect(r.verdict.contenders).toEqual(['niets', 'verschuiven', 'batterij', 'wachten']);
+    // wachten is 0 in every run here (the battery never tops), so it is the same advice as niets
+    expect(r.verdict.contenders).toEqual(['niets', 'verschuiven', 'batterij']);
   });
 
   it('gives a payback time for the battery card', () => {

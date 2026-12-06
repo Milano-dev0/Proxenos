@@ -95,7 +95,10 @@ export function evaluate(h: Household, a: Assumptions): { cards: CardResult[]; v
     return card;
   });
 
-  const ids = CARD_ORDER.filter((id) => !results[0].cards[id].excluded);
+  // A card that changes nothing versus "niets doen" in every run (no flexible appliances, no battery gain)
+  // is the same advice, not a competing one.
+  const sameAsNiets = (id: CardId) => id !== 'niets' && results.every((r) => r.cards[id].best.net === r.cards.niets.best.net);
+  const ids = CARD_ORDER.filter((id) => !results[0].cards[id].excluded && !sameAsNiets(id));
   const contenders = ids.filter((id) =>
     results.some((r) => {
       const top = Math.max(...ids.map((x) => r.cards[x].best.net));
