@@ -7,6 +7,7 @@ import {
   periodsFor,
   toPriceFile,
   toQuarters,
+  resolutionOf,
   type PriceFile,
 } from '../../scripts/lib/prices';
 import { SLOTS, slotIndex } from '../../src/engine/time';
@@ -57,6 +58,17 @@ describe('omitted timestamps', () => {
   it('turns a missing quarter-hour into a gap', () => {
     const q = toQuarters([0, 900, 2700, 3600], [1, 2, 3, 4]);
     expect(q.map((p) => p.value)).toEqual([1, 2, null, 3, 4]);
+  });
+
+  it('turns three missing quarter-hours into gaps, not an hourly price', () => {
+    const q = toQuarters([0, 900, 1800, 5400, 6300], [1, 2, 3, 4, 5]);
+    expect(q.map((p) => p.value)).toEqual([1, 2, 3, null, null, null, 4, 5]);
+  });
+
+  it('labels a period by its resolution, ignoring gaps', () => {
+    expect(resolutionOf([0, 3600, 10800])).toBe('60min');
+    expect(resolutionOf([0, 3600, 7200, 8100])).toBe('mixed');
+    expect(resolutionOf([0, 900, 1800, 5400])).toBe('15min');
   });
 
   it('lists a day of omitted timestamps as filled', () => {

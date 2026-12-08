@@ -50,11 +50,19 @@ export function toQuarters(unixSeconds: number[], price: (number | null)[]): { u
   for (let i = 0; i < unixSeconds.length; i++) {
     const t = unixSeconds[i] * 1000;
     const step = i + 1 < unixSeconds.length ? (unixSeconds[i + 1] - unixSeconds[i]) * 1000 : own;
-    if (step === Q || step === 4 * Q) own = step;
+    // prices only get finer (hourly until Oct 2025): once quarter-hourly, an hour step is three missing quarters
+    if (step === Q || (step === 4 * Q && own !== Q)) own = step;
     else if (own === 0) own = step % (4 * Q) === 0 ? 4 * Q : Q; // first point is followed by a gap
     for (let s = t; s < t + step; s += Q) out.push({ utcMs: s, value: s < t + own ? price[i] : null });
   }
   return out;
+}
+
+/** The period's resolution label. As in toQuarters, hour steps after the first quarter-hour step are gaps. */
+export function resolutionOf(unixSeconds: number[]): PriceFile['resolution'] {
+  const steps = unixSeconds.slice(1).map((t, i) => t - unixSeconds[i]);
+  const firstQuarter = steps.indexOf(900);
+  return firstQuarter < 0 ? '60min' : steps.slice(0, firstQuarter).includes(3600) ? 'mixed' : '15min';
 }
 
 /** A missing price takes the value from the same slot a day earlier. */
