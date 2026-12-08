@@ -6,6 +6,7 @@ import { FIXED_DEFAULT } from '../../src/config/tariffs-2027';
 import type { Orientation } from '../../src/engine/profile';
 import { run, type RunData, type RunInput } from '../../src/engine/run';
 import type { Series } from '../../src/engine/time';
+import { SPEED_LIMIT_MS } from './households';
 
 const files = ['prices-p0', 'prices-p1', 'prices-p2', 'solar', 'load-profile'].map((f) => `public/data/${f}.json`);
 const read = (f: string) => JSON.parse(readFileSync(f, 'utf8'));
@@ -43,7 +44,7 @@ describe.skipIf(!files.every(existsSync))('run on real data', () => {
     expect(r.pvScaled).toBe(false); // 4.5 kWp south can make 3,200 kWh of feed-in: the user's figures stand
   });
 
-  it('runs in under 750 ms in Node after a warm-up (3 s on a 4x throttled phone)', () => {
+  it('stays within the Node speed limit after a warm-up (3 s on a 4x throttled phone)', () => {
     const d = load();
     run(reference, d);
     // fastest of three: other test files share the CPU, and we measure the engine, not the contention
@@ -52,6 +53,6 @@ describe.skipIf(!files.every(existsSync))('run on real data', () => {
       run(reference, d);
       return performance.now() - t;
     });
-    expect(Math.min(...times)).toBeLessThan(750);
+    expect(Math.min(...times)).toBeLessThan(SPEED_LIMIT_MS);
   });
 });

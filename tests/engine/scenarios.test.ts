@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { evaluate, runs } from '../../src/engine/index';
 import { CARD_ORDER, runOnce } from '../../src/engine/options';
 import { series } from '../../src/engine/time';
-import { assumptions, daily, dynamicOffer, h1Household } from './households';
+import { assumptions, daily, dynamicOffer, h1Household, SPEED_LIMIT_MS } from './households';
 
 // Batteries priced out of reach, so they never win
 const noBattery = { batteryPrice: { 5: { low: 1e5, high: 1e5 }, 10: { low: 1e5, high: 1e5 } }, lifetimeYears: { low: 10, high: 10 } };
@@ -75,12 +75,12 @@ describe('evaluate', () => {
     expect(card.paybackYears).toBeGreaterThan(0);
   });
 
-  it('runs a full year with varying prices in under 750 ms in Node (3 s on a 4x throttled phone)', () => {
+  it('runs a full year with varying prices within the Node speed limit (3 s on a 4x throttled phone)', () => {
     const shape = (night: number) => daily((q) => (q < 24 ? night : q >= 72 && q < 88 ? 0.15 : 0.09));
     const a = assumptions({ spots: [shape(0.05), shape(0.02), shape(-0.01)] });
     evaluate(h1Household(dynamicOffer), a); // warm-up (JIT)
     const t = performance.now();
     evaluate(h1Household(), a);
-    expect(performance.now() - t).toBeLessThan(750);
+    expect(performance.now() - t).toBeLessThan(SPEED_LIMIT_MS);
   });
 });
