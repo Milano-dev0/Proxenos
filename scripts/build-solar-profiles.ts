@@ -44,7 +44,7 @@ mkdirSync('public/data', { recursive: true });
 writeFileSync(
   'public/data/solar.json',
   JSON.stringify({
-    source: 'PVGIS 5.3 (JRC)',
+    source: 'PVGIS 5.3',
     license: 'Free use with acknowledgement (PVGIS usage conditions)',
     credit: 'Data and calculations based on PVGIS – © European Union, Joint Research Centre',
     fetchedOn: new Date().toISOString().slice(0, 10),
