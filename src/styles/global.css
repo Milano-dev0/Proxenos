@@ -1,0 +1,84 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+@import "tailwindcss";
+
+/*
+ * Colours: every text/background pair is at least 7:1 (WCAG AAA body text), checked 2026-12-08.
+ * light: text 17.4, muted 11.2, link 8.4, button 8.4, banner 15.6, card 15.9, error 9.3, link on card 7.7
+ * dark:  text 15.9, muted 11.2, link 11.1, button 11.1, banner 11.1, card 13.4, error 11.0, link on card 9.4
+ */
+@theme {
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-page: var(--page);
+  --color-card: var(--card);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-banner: var(--banner);
+  --color-error: var(--error);
+}
+
+:root {
+  --ink: #1a1a1a;
+  --muted: #3b3b3b;
+  --page: #ffffff;
+  --card: #f2f5f8;
+  --accent: #0b4f8a;
+  --on-accent: #ffffff;
+  --banner: #fff3c4;
+  --error: #8a1c1c;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #ececec;
+    --muted: #c8c8c8;
+    --page: #121212;
+    --card: #1e2329;
+    --accent: #9fcbff;
+    --on-accent: #121212;
+    --banner: #3a3000;
+    --error: #ffb3b3;
+  }
+}
+
+html {
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+
+.skip-link {
+  position: absolute;
+  left: 0.5rem;
+  top: -10rem;
+  padding: 0.75rem 1rem;
+  background: var(--page);
+  color: var(--accent);
+}
+.skip-link:focus {
+  top: 0.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}

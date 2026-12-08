@@ -73,6 +73,7 @@ jobs:
           key: het-normo-profiles-2027-v1.00-readme-v1.01
       - run: npm run data:profile
       - run: npm run build
+      - run: npm run check:budget
 
   dco:
     if: github.event_name == 'pull_request'

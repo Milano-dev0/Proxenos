@@ -1,0 +1,60 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import '../styles/global.css';
+import { BUSINESS, isPlaceholder, missingBusinessDetails } from '../config/business';
+
+interface Props {
+  title: string;
+  description: string;
+}
+const { title, description } = Astro.props;
+const missing = missingBusinessDetails().length > 0;
+const show = (v: string) => (isPlaceholder(v) ? '(nog in te vullen)' : v);
+---
+
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+  </head>
+  <body class="min-h-screen">
+    <a href="#inhoud" class="skip-link">Ga naar inhoud</a>
+    {
+      missing && (
+        <p role="status" class="bg-banner px-4 py-3 text-center font-semibold">
+          Let op: bedrijfsgegevens ontbreken. Deze site is nog niet klaar voor publicatie.
+        </p>
+      )
+    }
+    <header class="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-2 px-4 py-4">
+      <a href="/" class="text-xl font-bold no-underline">Proxenos</a>
+      <nav aria-label="Hoofdmenu">
+        <ul class="flex gap-4">
+          <li><a href="/" class="inline-block py-3">Home</a></li>
+          <li><a href="/bereken" class="inline-block py-3">Bereken</a></li>
+        </ul>
+      </nav>
+    </header>
+    <main id="inhoud" tabindex="-1" class="mx-auto max-w-3xl px-4 pb-12">
+      <slot />
+    </main>
+    <footer class="bg-card">
+      <div class="mx-auto max-w-3xl px-4 py-6 text-muted">
+        <h2 class="text-base font-semibold">Bedrijfsgegevens</h2>
+        <dl class="grid grid-cols-[auto_1fr] gap-x-4">
+          <dt>Naam</dt><dd>{show(BUSINESS.name)}</dd>
+          <dt>Adres</dt><dd>{show(BUSINESS.address)}</dd>
+          <dt>E-mail</dt><dd>{show(BUSINESS.email)}</dd>
+          <dt>Telefoon</dt><dd>{show(BUSINESS.phone)}</dd>
+          <dt>KvK-nummer</dt><dd>{show(BUSINESS.kvk)}</dd>
+          <dt>Btw-id</dt><dd>{show(BUSINESS.vatId)}</dd>
+        </dl>
+        <p class="mt-4">
+          De broncode is openbaar: <a href="https://github.com/Milano-dev0/Proxenos">Proxenos op GitHub</a>.
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>
