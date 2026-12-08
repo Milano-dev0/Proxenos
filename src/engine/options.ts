@@ -2,6 +2,7 @@
 import { battery, gridFlows, type BatterySpec, type Flows } from './battery';
 import { bill, unitPrices, type Contract, type DynamicContract, type TaxAssumptions } from './bill';
 import { shiftLoad, type Flex, type ShiftWindows } from './shift';
+import { BATTERY } from '../config/tariffs-2027';
 import type { Series } from './time';
 
 export type CardId = 'niets' | 'verschuiven' | 'dynamisch' | 'batterij' | 'wachten';
@@ -41,10 +42,9 @@ export interface RunResult {
   cards: Record<CardId, { best: Variant; excluded: boolean }>;
 }
 
-// ponytail: battery power fixed at C/2; upgrade: move sizes and power to the tariffs config in M2
 const SPECS: Record<BatterySize, Omit<BatterySpec, 'roundTrip'>> = {
-  5: { capacityKwh: 5, powerKw: 2.5 },
-  10: { capacityKwh: 10, powerKw: 5 },
+  5: { capacityKwh: 5, powerKw: BATTERY.sizes[5].powerKw.value },
+  10: { capacityKwh: 10, powerKw: BATTERY.sizes[10].powerKw.value },
 };
 
 const best = (vs: Variant[]) => vs.reduce((a, b) => (b.net > a.net ? b : a));
