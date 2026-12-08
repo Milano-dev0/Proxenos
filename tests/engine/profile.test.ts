@@ -24,15 +24,23 @@ describe('buildProfiles', () => {
     expect(pvScaled).toBe(false);
   });
 
-  it('scales PV up when the panels cannot explain the reported feed-in', () => {
+  it('trusts a large system with low self-use (oversized systems use little of their own power)', () => {
+    // 4,000 kWh PV, 3,600 kWh exported: 10% self-use is unusual but possible, so the figures stand
+    const { load, pv, pvScaled } = buildProfiles(quick({ kWp: 4000, exportKwh: 3600 }), synthetic);
+    expect(pvScaled).toBe(false);
+    expect(sum(pv)).toBeCloseTo(4000, 6);
+    expect(sum(load)).toBeCloseTo(3000 + 4000 - 3600, 6);
+  });
+
+  it('scales PV up only when the reported feed-in exceeds what the panels make', () => {
     const { load, pv, pvScaled } = buildProfiles(quick({ kWp: 1, exportKwh: 3000 }), synthetic);
     expect(pvScaled).toBe(true);
-    expect(sum(pv)).toBeCloseTo(3000 / 0.7, 6);
+    expect(sum(pv)).toBeCloseTo(3000 / 0.9, 6); // assume at least 10% self-use
     expect(load.every((x) => x >= 0)).toBe(true);
   });
 
   it('gives PV the south shape when kWp is 0 but feed-in is reported', () => {
-    const { pv, pvScaled } = buildProfiles(quick({ kWp: 0, exportKwh: 700 }), synthetic);
+    const { pv, pvScaled } = buildProfiles(quick({ kWp: 0, exportKwh: 900 }), synthetic);
     expect(pvScaled).toBe(true);
     expect(sum(pv)).toBeCloseTo(1000, 6);
   });

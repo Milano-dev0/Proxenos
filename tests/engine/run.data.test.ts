@@ -40,6 +40,7 @@ describe.skipIf(!files.every(existsSync))('run on real data', () => {
     const r = run(reference, load());
     for (const c of r.cards) for (const v of [c.pess, c.expected, c.opt]) expect(Number.isFinite(v), c.id).toBe(true);
     expect(r.pricesThrough).toBe('2026-11');
+    expect(r.pvScaled).toBe(false); // 4.5 kWp south can make 3,200 kWh of feed-in: the user's figures stand
   });
 
   it('runs in under 750 ms in Node after a warm-up (3 s on a 4x throttled phone)', () => {
