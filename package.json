@@ -13,6 +13,8 @@
     "typecheck": "astro check && tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
+    "test:e2e": "playwright test",
+    "test:a11y": "playwright test --grep @a11y",
     "data:prices": "tsx scripts/fetch-prices.ts",
     "data:solar": "tsx scripts/build-solar-profiles.ts",
     "data:profile": "tsx scripts/build-load-profile.ts",
@@ -26,6 +28,8 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^24.19.4",
     "@types/react": "^19.3.3",
@@ -36,6 +40,7 @@
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.74.0",
+    "uplot": "^1.6.32",
     "vitest": "^5.1.2"
   }
 }

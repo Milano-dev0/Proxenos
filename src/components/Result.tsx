@@ -1,13 +1,47 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Everything below the verdict: notes, the five option cards, price date, Volgende stap.
 // The verdict sentence itself sits in the calculator's live region, directly above this.
+import { lazy, Suspense, useEffect, useState } from 'react';
 import type { CalcResult } from '../app/calc';
 import { bestCard, CARD_TITLES, monthText, notesText, paybackText, rangeText } from '../app/format';
 import type { CardId } from '../engine';
+import { DayTable } from './DayTable';
 import { NextStep } from './NextStep';
 
+const DayChart = lazy(() => import('./DayChart'));
+const CHART_ALT = 'Grafiek: je gemiddelde verbruik en zonnestroom per uur. Dezelfde cijfers staan in de tabel eronder.';
 const ORDER: CardId[] = ['niets', 'verschuiven', 'dynamisch', 'batterij', 'wachten'];
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Chart plus table; in forced-colours mode the canvas can't follow the system colours, so only the table, open. */
+function TypicalDay({ day }: { day: CalcResult['day'] }) {
+  const [mode, setMode] = useState<'pending' | 'chart' | 'table'>('pending');
+  useEffect(() => setMode(matchMedia('(forced-colors: active)').matches ? 'table' : 'chart'), []);
+  return (
+    <section aria-labelledby="gemiddelde-dag" className="mt-8">
+      <h2 id="gemiddelde-dag" className="text-xl font-bold">
+        Een gemiddelde dag
+      </h2>
+      {mode !== 'table' && (
+        <figure className="mt-2">
+          {/* the space is kept free while uPlot loads, so nothing below jumps */}
+          <div className="min-h-[17rem]">
+            {mode === 'chart' && (
+              <Suspense fallback={null}>
+                <DayChart day={day} label={CHART_ALT} />
+              </Suspense>
+            )}
+          </div>
+          <figcaption className="text-muted">{CHART_ALT}</figcaption>
+        </figure>
+      )}
+      <details open={mode === 'table'} className="mt-2">
+        <summary className="min-h-11 cursor-pointer py-2">De cijfers als tabel</summary>
+        <DayTable day={day} />
+      </details>
+    </section>
+  );
+}
 
 export function Result({ result, children }: { result: CalcResult; children?: React.ReactNode }) {
   const cards = ORDER.map((id) => result.cards.find((c) => c.id === id)!);
@@ -38,6 +72,7 @@ export function Result({ result, children }: { result: CalcResult; children?: Re
           </li>
         ))}
       </ol>
+      <TypicalDay day={result.day} />
       {children}
       <NextStep best={bestCard(result)} />
     </div>

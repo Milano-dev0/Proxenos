@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createCalculator, type CalcResult } from '../app/calc';
 import { defaultForm, validate, type FieldErrors, type FormState } from '../app/form';
 import { verdictText } from '../app/format';
+import { Assumptions, type AssumptionKey } from './Assumptions';
 import { QuickForm } from './QuickForm';
 import { Result } from './Result';
 
@@ -15,8 +16,8 @@ const STATUS_TEXT: Record<Status, string> = {
   error: 'Er ging iets mis bij het rekenen. Probeer het opnieuw.',
 };
 const FIELD_ORDER = Object.keys(defaultForm());
-const byFormOrder = (errors: FieldErrors) =>
-  (Object.entries(errors) as [string, string][]).sort(([a], [b]) => FIELD_ORDER.indexOf(a) - FIELD_ORDER.indexOf(b));
+const rank = (id: string) => (FIELD_ORDER.includes(id) ? FIELD_ORDER.indexOf(id) : FIELD_ORDER.length); // edits.* sit below the form
+const byFormOrder = (errors: FieldErrors) => (Object.entries(errors) as [string, string][]).sort(([a], [b]) => rank(a) - rank(b));
 
 export default function Calculator() {
   const calc = useRef<ReturnType<typeof createCalculator>>(null);
@@ -25,12 +26,22 @@ export default function Calculator() {
   const [status, setStatus] = useState<Status>('idle');
   const [result, setResult] = useState<CalcResult | null>(null);
   const [focusErrors, setFocusErrors] = useState(0);
+  const [edited, setEdited] = useState(false);
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []); // effects run after hydration: the browser tests wait for data-ready
 
   useEffect(() => {
     if (!focusErrors) return;
     const first = byFormOrder(errors)[0];
-    if (first) document.getElementById(first[0])?.focus();
+    const el = first && document.getElementById(first[0]);
+    el?.closest('details')?.setAttribute('open', ''); // an assumption field may sit in the closed panel
+    el?.focus();
   }, [focusErrors, errors]);
+
+  const onEdit = (key: AssumptionKey, value: string) => {
+    setEdited(true);
+    setForm((f) => (key === 'washKwh' || key === 'dishKwh' ? { ...f, [key]: value } : { ...f, edits: { ...f.edits, [key]: value } }));
+  };
 
   const submit = async () => {
     const v = validate(form);
@@ -40,6 +51,7 @@ export default function Calculator() {
       return;
     }
     setErrors({});
+    setEdited(false);
     setStatus('busy');
     calc.current ??= createCalculator();
     try {
@@ -54,7 +66,7 @@ export default function Calculator() {
 
   const listed = byFormOrder(errors);
   return (
-    <div>
+    <div data-ready={ready || undefined}>
       {listed.length > 0 && (
         <div className="mt-6 rounded border-2 border-error p-4">
           <h2 className="font-bold text-error">Controleer deze velden:</h2>
@@ -77,7 +89,16 @@ export default function Calculator() {
           Opnieuw proberen
         </button>
       )}
-      {result && status !== 'busy' && <Result result={result} />}
+      {result && (
+        <Result result={result}>
+          <Assumptions form={form} errors={errors} onEdit={onEdit} result={result} />
+          {edited && (
+            <button type="button" onClick={submit} disabled={status === 'busy'} className="mt-4 min-h-11 rounded bg-accent px-5 py-3 font-semibold text-on-accent">
+              Opnieuw berekenen
+            </button>
+          )}
+        </Result>
+      )}
     </div>
   );
 }

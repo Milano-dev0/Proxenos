@@ -13,7 +13,7 @@ export function Field({
 }: {
   id: string;
   label: string;
-  hint: string;
+  hint: React.ReactNode;
   value: string;
   onChange: (value: string) => void;
   error?: string;

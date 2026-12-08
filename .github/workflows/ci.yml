@@ -75,6 +75,27 @@ jobs:
       - run: npm run build
       - run: npm run check:budget
 
+  e2e:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # the household load profile has no reuse licence yet: built from the source, never committed
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache
+          key: het-normo-profiles-2027-v1.00-readme-v1.01
+      - run: npm run data:profile
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npx playwright test
+
   dco:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest

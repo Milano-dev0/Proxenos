@@ -1,0 +1,32 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { expect, test } from '@playwright/test';
+import { seriousViolations } from './helpers';
+
+test('the home page has no scripts, one h1, a working skip link and a link to the calculator', async ({ page, isMobile, browserName }) => {
+  await page.goto('/');
+  expect(await page.locator('script').count()).toBe(0);
+  await expect(page.locator('h1')).toHaveCount(1);
+  await expect(page.locator('main a[href="/bereken"]')).toBeVisible();
+  test.skip(isMobile, 'no Tab key on a phone');
+  const skip = page.getByRole('link', { name: 'Ga naar inhoud' });
+  // WebKit skips links on Tab (Safari's default), and Playwright's WebKit ignores Alt+Tab: focus it directly there
+  if (browserName === 'webkit') await skip.focus();
+  else await page.keyboard.press('Tab');
+  await expect(skip).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('main')).toBeFocused();
+});
+
+for (const path of ['/', '/bereken']) {
+  test(`${path}: no serious accessibility problems @a11y`, async ({ page }) => {
+    await page.goto(path);
+    expect(await seriousViolations(page)).toEqual([]);
+  });
+
+  test(`${path}: fits a 320 px wide screen and shows the business banner`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(path);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await expect(page.locator('.bg-banner')).toBeVisible();
+  });
+}

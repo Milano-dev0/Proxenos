@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The typical day as a table: the text alternative to the chart, and the chart itself in forced-colours mode.
+const kw = new Intl.NumberFormat('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const hourly = (q: number[]) => Array.from({ length: 24 }, (_, h) => (q[4 * h] + q[4 * h + 1] + q[4 * h + 2] + q[4 * h + 3]) / 4);
+
+export function DayTable({ day }: { day: { load: number[]; pv: number[] } }) {
+  const load = hourly(day.load);
+  const pv = hourly(day.pv);
+  return (
+    <table className="mt-2">
+      <thead>
+        <tr><th scope="col">Uur</th><th scope="col">Verbruik (kW)</th><th scope="col">Zonnestroom (kW)</th></tr>
+      </thead>
+      <tbody>
+        {load.map((l, h) => (
+          <tr key={h}><th scope="row">{`${String(h).padStart(2, '0')}:00`}</th><td>{kw.format(l)}</td><td>{kw.format(pv[h])}</td></tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}

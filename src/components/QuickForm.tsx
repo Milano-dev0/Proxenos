@@ -60,6 +60,7 @@ export function QuickForm({ form: f, errors: e, onChange: set, onSubmit, busy }:
 
   return (
     <form
+      method="dialog" // a click before hydration must not GET the household's numbers onto the server
       noValidate
       onSubmit={(ev) => {
         ev.preventDefault();
