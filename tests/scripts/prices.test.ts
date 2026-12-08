@@ -106,9 +106,18 @@ describe('checkPrices', () => {
     f.centsPerMwh[5] = 1.5;
     expect(checkPrices(f)).not.toEqual([]);
   });
-  it('rejects an implausible price', () => {
+  it('accepts prices up to the day-ahead market limits (-500 and 4,000 EUR/MWh)', () => {
     const f = clean();
-    f.centsPerMwh[5] = 100_001;
+    f.centsPerMwh[5] = 400_000;
+    f.centsPerMwh[6] = -50_000;
+    expect(checkPrices(f)).toEqual([]);
+  });
+
+  it('rejects a price beyond the market limits', () => {
+    const f = clean();
+    f.centsPerMwh[5] = 400_001;
+    expect(checkPrices(f)).not.toEqual([]);
+    f.centsPerMwh[5] = -50_001;
     expect(checkPrices(f)).not.toEqual([]);
   });
   it('rejects more than 3 filled days', () => {

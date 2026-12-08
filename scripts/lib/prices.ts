@@ -92,7 +92,8 @@ export function toPriceFile(points: { utcMs: number; value: number }[], meta: { 
 export function checkPrices(f: PriceFile): string[] {
   const problems: string[] = [];
   if (f.centsPerMwh.length !== SLOTS) problems.push(`expected ${SLOTS} quarter-hours, got ${f.centsPerMwh.length}`);
-  const bad = f.centsPerMwh.findIndex((v) => !Number.isInteger(v) || v < -50_000 || v > 100_000);
+  // the harmonised day-ahead limits: -500 and +4,000 EUR/MWh. A real spike must not block the refresh.
+  const bad = f.centsPerMwh.findIndex((v) => !Number.isInteger(v) || v < -50_000 || v > 400_000);
   if (bad >= 0) problems.push(`implausible or non-integer price at slot ${bad}: ${f.centsPerMwh[bad]}`);
   if (f.filledDays.length > 3) problems.push(`too many filled days: ${f.filledDays.join(', ')}`);
   return problems;
