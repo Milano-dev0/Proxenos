@@ -102,7 +102,7 @@ describe('toPriceFile', () => {
     expect(f.centsPerMwh[slotIndex(3, 1, 0)]).toBe(100);
     expect(f.centsPerMwh[slotIndex(2, 28, 95 * 15)]).toBe(2800); // the grid day before 1 March is still 28 Feb
     expect(f.source).toBe('energy-charts.info');
-  });
+  }, 20_000); // a full leap year through Intl date formatting: ~3 s alone, over 5 s when files run in parallel
 });
 
 describe('checkPrices', () => {
