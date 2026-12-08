@@ -69,6 +69,7 @@ export const assumptions = (over: Partial<Assumptions> = {}): Assumptions => ({
 
 /**
  * Node stand-in for the design's budget (3 s on a 4x throttled CPU, measured in the browser tests).
- * A run takes ~425 ms on a dev machine but 750-950 ms on shared CI runners, so CI gets double.
+ * A run takes ~450 ms in plain Node but 750-950 ms under Vitest, both locally and on CI runners, so this
+ * only guards against a big slowdown. The real budget is e2e/speed.spec.ts.
  */
-export const SPEED_LIMIT_MS = process.env.CI ? 1500 : 750;
+export const SPEED_LIMIT_MS = 1500;
