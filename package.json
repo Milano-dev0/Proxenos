@@ -15,6 +15,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:a11y": "playwright test --grep @a11y",
+    "lhci": "lhci autorun",
     "data:prices": "tsx scripts/fetch-prices.ts",
     "data:solar": "tsx scripts/build-solar-profiles.ts",
     "data:profile": "tsx scripts/build-load-profile.ts",
@@ -29,6 +30,7 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@axe-core/playwright": "^4.14.1",
+    "@lhci/cli": "^0.16.1",
     "@playwright/test": "^1.65.2",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^24.19.4",
