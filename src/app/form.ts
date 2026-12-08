@@ -2,7 +2,8 @@
 // The quick-estimate form: Dutch number parsing and validation into the engine's RunInput.
 // All messages are concept texts (B1) — laten controleren.
 import { DYNAMIC_DEFAULT, FIXED_DEFAULT, FLEX_DEFAULT, GRID_OPERATORS } from '../config/tariffs-2027';
-import { HOLIDAY_DAYS, type Edits, type Orientation, type RunInput } from '../engine';
+import type { Edits, Orientation, RunInput } from '../engine';
+import { HOLIDAY_DAYS } from '../engine/holidays';
 
 export type EditKey = keyof Edits;
 

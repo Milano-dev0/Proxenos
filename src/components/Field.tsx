@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// One text field: visible label, a hint with an example, and an error linked through aria-describedby.
+
+export function Field({
+  id,
+  label,
+  hint,
+  value,
+  onChange,
+  error,
+  inputMode = 'decimal',
+  suffix,
+}: {
+  id: string;
+  label: string;
+  hint: string;
+  value: string;
+  onChange: (value: string) => void;
+  error?: string;
+  inputMode?: 'decimal' | 'text' | 'numeric';
+  /** A unit shown after the field, e.g. "kWh". */
+  suffix?: string;
+}) {
+  const describedBy = error ? `${id}-hint ${id}-error` : `${id}-hint`;
+  return (
+    <div className="mt-4">
+      <label htmlFor={id} className="block font-semibold">
+        {label}
+      </label>
+      <p id={`${id}-hint`} className="text-muted">
+        {hint}
+      </p>
+      <div className="mt-1 flex items-center gap-2">
+        <input
+          id={id}
+          name={id}
+          type="text"
+          inputMode={inputMode}
+          autoComplete="off"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          aria-describedby={describedBy}
+          aria-invalid={error ? true : undefined}
+          className="min-h-11 w-40 max-w-full rounded border-2 border-current bg-page px-3 py-2"
+        />
+        {suffix && <span aria-hidden="true">{suffix}</span>}
+      </div>
+      {error && (
+        <p id={`${id}-error`} className="mt-1 font-semibold text-error">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}

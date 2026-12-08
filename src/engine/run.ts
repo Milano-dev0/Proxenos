@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // One entry point: a quick-estimate form plus the data files -> the five option cards and the verdict.
-import { BATTERY, DAL_PRESETS, DYNAMIC_DEFAULT, FEED_IN_COST, HOLIDAYS_2027, SHIFT_WINDOWS, TAX, TIE_THRESHOLD } from '../config/tariffs-2027';
+import { BATTERY, DAL_PRESETS, DYNAMIC_DEFAULT, FEED_IN_COST, SHIFT_WINDOWS, TAX, TIE_THRESHOLD } from '../config/tariffs-2027';
 import { dalMask, type Contract, type DalWindow } from './bill';
+import { HOLIDAY_DAYS } from './holidays';
 import type { Household } from './options';
 import { buildProfiles, type Orientation, type QuickInput } from './profile';
 import { evaluate, type Assumptions, type Range } from './scenarios';
 import type { Flex } from './shift';
-import { slotIndex, SLOTS, SLOTS_PER_DAY, weekdaysOf, type Series } from './time';
+import { SLOTS, SLOTS_PER_DAY, weekdaysOf, type Series } from './time';
 
 export interface RunData {
   prices: [Series, Series, Series]; // €/kWh excl. VAT, p0 = newest period
@@ -48,7 +49,6 @@ export interface RunOutput extends ReturnType<typeof evaluate> {
 
 // The load profile is shaped on the 2027 calendar, so off-peak weekends and holidays use 2027 too.
 const WEEKDAYS_2027 = weekdaysOf('2027-01-01');
-export const HOLIDAY_DAYS =HOLIDAYS_2027.value.map(([m, d]) => slotIndex(m, d, 0) / SLOTS_PER_DAY);
 
 /** The off-peak mask run() bills with; the load-profile build checks it against Het Normo's own calendar. */
 export function dalFor(dal: RunInput['dal']): Uint8Array {
