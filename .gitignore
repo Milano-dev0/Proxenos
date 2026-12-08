@@ -33,3 +33,7 @@ blob-report/
 # OS
 .DS_Store
 Thumbs.db
+
+# Data without a redistribution licence (built by npm run data:profile) and its download cache
+public/data/load-profile.json
+.cache/

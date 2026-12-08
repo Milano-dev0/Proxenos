@@ -2,6 +2,7 @@
 // Hand-calculated example households (see docs/engine-examples.md).
 import type { DynamicContract, FixedContract } from '../../src/engine/bill';
 import type { Household, RunParams } from '../../src/engine/options';
+import type { Assumptions } from '../../src/engine/scenarios';
 import { DAYS, SLOTS, SLOTS_PER_DAY, series, type Series } from '../../src/engine/time';
 
 /** A series with `perSlot(slotOfDay)` repeated every day. */
@@ -51,3 +52,23 @@ export const params = (over: Partial<RunParams> = {}): RunParams => ({
   batteryPriceDrop: 0.1,
   ...over,
 });
+
+/** Test assumptions: flat 0.20 €/kWh in all three price periods. */
+const flat = (v: number) => series(v);
+export const assumptions = (over: Partial<Assumptions> = {}): Assumptions => ({
+  spots: [flat(0.2), flat(0.2), flat(0.2)],
+  tax: { energyTaxPerKwh: 0.1, vat: 0.21, taxRefundPerYear: 0, minFeedInShare: 0.5 },
+  feedInCost: { low: 0.05, high: 0.1 },
+  roundTrip: { low: 0.85, high: 0.92 },
+  batteryPrice: { 5: { low: 5000, high: 7000 }, 10: { low: 8000, high: 11000 } },
+  lifetimeYears: { low: 10, high: 15 },
+  batteryPriceDrop: 0.1,
+  tieThreshold: 25,
+  ...over,
+});
+
+/**
+ * Node stand-in for the design's budget (3 s on a 4x throttled CPU, measured in the browser tests).
+ * A run takes ~425 ms on a dev machine but 750-950 ms on shared CI runners, so CI gets double.
+ */
+export const SPEED_LIMIT_MS = process.env.CI ? 1500 : 750;
