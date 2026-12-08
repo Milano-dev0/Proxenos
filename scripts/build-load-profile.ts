@@ -4,9 +4,8 @@
 // Run: npm run data:profile
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { strFromU8, unzipSync } from 'fflate';
-import { DAL_PRESETS, HOLIDAYS_2027 } from '../src/config/tariffs-2027';
-import { dalMask } from '../src/engine/bill';
-import { slotIndex, SLOTS, SLOTS_PER_DAY, toLocalGrid, weekdaysOf } from '../src/engine/time';
+import { dalFor } from '../src/engine/run';
+import { SLOTS, toLocalGrid } from '../src/engine/time';
 import { parseFlagCsv, parseProfileCsv, toFractions } from './lib/load-profile';
 
 const URL_ZIP = 'https://energiedatawijzer.nl/app/uploads/Documenten/Profielen/Profielen/Profielen-elektriciteit-2027-v1.00-readme-v1.01.zip';
@@ -26,9 +25,8 @@ const text = (name: string) => {
   return strFromU8(files[name]);
 };
 
-// Self-check: our 2027 night-dal calendar (23:00-07:00, weekends, holidays) must match Het Normo's own.
-const holidays = HOLIDAYS_2027.value.map(([m, d]) => slotIndex(m, d, 0) / SLOTS_PER_DAY);
-const ours = dalMask({ ...DAL_PRESETS.nacht, holidays }, weekdaysOf('2027-01-01'));
+// Self-check: the night-dal calendar run() bills with (23:00-07:00, weekends, holidays) must match Het Normo's own.
+const ours = dalFor('nacht');
 const theirs = toLocalGrid(parseFlagCsv(text('2027_Night.csv'), 2027), 15, 'repeat').values; // 0 = dal
 let differ = 0;
 for (let i = 0; i < SLOTS; i++) if (ours[i] !== 1 - theirs[i]) differ++;

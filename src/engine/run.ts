@@ -44,7 +44,8 @@ export interface RunOutput extends ReturnType<typeof evaluate> {
 const WEEKDAYS_2027 = weekdaysOf('2027-01-01');
 const HOLIDAY_DAYS = HOLIDAYS_2027.value.map(([m, d]) => slotIndex(m, d, 0) / SLOTS_PER_DAY);
 
-function dalFor(dal: RunInput['dal']): Uint8Array {
+/** The off-peak mask run() bills with; the load-profile build checks it against Het Normo's own calendar. */
+export function dalFor(dal: RunInput['dal']): Uint8Array {
   if (dal === 'een') return new Uint8Array(SLOTS);
   const w: DalWindow = typeof dal === 'string' ? { ...DAL_PRESETS[dal], holidays: HOLIDAY_DAYS } : dal;
   return dalMask(w, WEEKDAYS_2027);
