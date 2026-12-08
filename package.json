@@ -12,7 +12,10 @@
     "preview": "astro preview",
     "typecheck": "astro check && tsc --noEmit",
     "lint": "eslint .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "data:prices": "tsx scripts/fetch-prices.ts",
+    "data:solar": "tsx scripts/build-solar-profiles.ts",
+    "data:profile": "tsx scripts/build-load-profile.ts"
   },
   "dependencies": {
     "astro": "^7.4.14"
@@ -21,6 +24,8 @@
     "@astrojs/check": "^0.9.12",
     "@types/node": "^24.19.4",
     "eslint": "^10.16.0",
+    "fflate": "^0.8.4",
+    "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.74.0",
     "vitest": "^5.1.2"
