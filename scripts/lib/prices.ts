@@ -39,15 +39,20 @@ export function periodsFor(today: Date): { from: string; to: string }[] {
   return [0, 1, 2].map((k) => ({ from: iso(y - k - 1, m), to: iso(y - k, m) }));
 }
 
-/** Hourly steps become four equal quarter-hours; quarter-hour steps pass through. */
+/**
+ * Hourly prices become four equal quarter-hours; quarter-hour prices pass through. A price covers only its
+ * own resolution (15 or 60 min): when timestamps are omitted, the rest up to the next one is a gap (null)
+ * for fillGaps to fill and list, never the price before it stretched over.
+ */
 export function toQuarters(unixSeconds: number[], price: (number | null)[]): { utcMs: number; value: number | null }[] {
   const out: { utcMs: number; value: number | null }[] = [];
+  let own = 0; // ms one price covers
   for (let i = 0; i < unixSeconds.length; i++) {
     const t = unixSeconds[i] * 1000;
-    // the last point keeps the step before it
-    const step = i + 1 < unixSeconds.length ? (unixSeconds[i + 1] - unixSeconds[i]) * 1000 : i > 0 ? (unixSeconds[i] - unixSeconds[i - 1]) * 1000 : 4 * Q;
-    const next = t + step;
-    for (let s = t; s < next; s += Q) out.push({ utcMs: s, value: price[i] });
+    const step = i + 1 < unixSeconds.length ? (unixSeconds[i + 1] - unixSeconds[i]) * 1000 : own;
+    if (step === Q || step === 4 * Q) own = step;
+    else if (own === 0) own = step % (4 * Q) === 0 ? 4 * Q : Q; // first point is followed by a gap
+    for (let s = t; s < t + step; s += Q) out.push({ utcMs: s, value: s < t + own ? price[i] : null });
   }
   return out;
 }

@@ -48,6 +48,25 @@ describe('toQuarters', () => {
   });
 });
 
+describe('omitted timestamps', () => {
+  it('turns a missing hour into a gap instead of stretching the price before it', () => {
+    const q = toQuarters([0, 7200, 10800], [10, 20, 30]);
+    expect(q.map((p) => p.value)).toEqual([10, 10, 10, 10, null, null, null, null, 20, 20, 20, 20, 30, 30, 30, 30]);
+  });
+
+  it('turns a missing quarter-hour into a gap', () => {
+    const q = toQuarters([0, 900, 2700, 3600], [1, 2, 3, 4]);
+    expect(q.map((p) => p.value)).toEqual([1, 2, null, 3, 4]);
+  });
+
+  it('lists a day of omitted timestamps as filled', () => {
+    const base = localMidnightUtc('2026-11-19') / 1000;
+    const secs = [...Array(96).keys()].map((k) => base + k * 900).concat([...Array(96).keys()].map((k) => base + 2 * 86400 + k * 900));
+    const { filledDays } = fillGaps(toQuarters(secs, secs.map(() => 50)));
+    expect(filledDays).toEqual(['2026-11-20']);
+  });
+});
+
 describe('fillGaps', () => {
   const base = localMidnightUtc('2026-11-19');
   const day = (d: number, v: number | null) =>

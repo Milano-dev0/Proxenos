@@ -22,7 +22,7 @@ for (const [n, p] of periods.entries()) {
   const end = localMidnightUtc(p.to) / 1000;
   const keep = j.unix_seconds.map((t, i) => [t, j.price[i]] as const).filter(([t]) => t < end);
   const secs = keep.map(([t]) => t);
-  const steps = new Set(secs.slice(1).map((t, i) => t - secs[i]));
+  const steps = new Set(secs.slice(1).map((t, i) => t - secs[i]).filter((d) => d === 900 || d === 3600)); // gaps are not a resolution
   const resolution = steps.size > 1 ? 'mixed' : steps.has(900) ? '15min' : '60min';
   const { points, filledDays } = fillGaps(toQuarters(secs, keep.map(([, v]) => v)));
   const file = toPriceFile(points, { ...p, fetchedOn, resolution, filledDays });
