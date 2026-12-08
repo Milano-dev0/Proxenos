@@ -1,22 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
-import { evaluate, runs, type Assumptions } from '../../src/engine/index';
+import { evaluate, runs } from '../../src/engine/index';
 import { CARD_ORDER, runOnce } from '../../src/engine/options';
 import { series } from '../../src/engine/time';
-import { daily, dynamicOffer, h1Household } from './households';
+import { assumptions, daily, dynamicOffer, h1Household } from './households';
 
-const flat = (v: number) => series(v);
-const assumptions = (over: Partial<Assumptions> = {}): Assumptions => ({
-  spots: [flat(0.2), flat(0.2), flat(0.2)],
-  tax: { energyTaxPerKwh: 0.1, vat: 0.21, taxRefundPerYear: 0, minFeedInShare: 0.5 },
-  feedInCost: { low: 0.05, high: 0.1 },
-  roundTrip: { low: 0.85, high: 0.92 },
-  batteryPrice: { 5: { low: 5000, high: 7000 }, 10: { low: 8000, high: 11000 } },
-  lifetimeYears: { low: 10, high: 15 },
-  batteryPriceDrop: 0.1,
-  tieThreshold: 25,
-  ...over,
-});
 // Batteries priced out of reach, so they never win
 const noBattery = { batteryPrice: { 5: { low: 1e5, high: 1e5 }, 10: { low: 1e5, high: 1e5 } }, lifetimeYears: { low: 10, high: 10 } };
 
@@ -63,7 +51,7 @@ describe('evaluate', () => {
   });
 
   it('expected = the median of the three midpoint runs', () => {
-    const a = assumptions({ spots: [flat(0.1), flat(0.2), flat(0.15)] });
+    const a = assumptions({ spots: [series(0.1), series(0.2), series(0.15)] });
     const mid = runs(a)[26]; // midpoint run on the 0.15 spot
     expect(mid.spot[0]).toBe(0.15);
     const expected = runOnce(h1Household(), mid).cards.dynamisch.best.net;
