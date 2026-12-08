@@ -1,0 +1,94 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Pure helpers for scripts/fetch-prices.ts: periods, quarter-hours, gap filling, file format and checks.
+import { SLOTS, toLocalGrid } from '../../src/engine/time';
+
+const Q = 900_000;
+const TZ = 'Europe/Amsterdam';
+
+export interface PriceFile {
+  source: 'energy-charts.info';
+  license: 'CC BY 4.0';
+  credit: string;
+  fetchedOn: string;
+  from: string;
+  to: string; // exclusive
+  resolution: 'mixed' | '15min' | '60min';
+  filledDays: string[];
+  centsPerMwh: number[]; // 35,040 integers on the local grid, €/MWh x 100
+}
+
+const dateFmt = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
+const localDate = (utcMs: number) => dateFmt.format(utcMs);
+
+/** UTC ms of 00:00 Amsterdam time on an ISO date (CET or CEST). */
+export function localMidnightUtc(isoDate: string): number {
+  const [y, m, d] = isoDate.split('-').map(Number);
+  for (const offsetH of [1, 2]) {
+    const t = Date.UTC(y, m - 1, d) - offsetH * 3_600_000;
+    const hour = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', hourCycle: 'h23' }).format(t);
+    if (hour === '00' && localDate(t) === isoDate) return t;
+  }
+  throw new Error(`localMidnightUtc: no midnight for ${isoDate}`);
+}
+
+/** Three back-to-back 12-month periods ending with the last full month, newest first. */
+export function periodsFor(today: Date): { from: string; to: string }[] {
+  const iso = (y: number, m: number) => `${y + Math.floor(m / 12)}-${String((m % 12) + 1).padStart(2, '0')}-01`;
+  const y = today.getUTCFullYear();
+  const m = today.getUTCMonth(); // the current month is not full yet: it is the exclusive end
+  return [0, 1, 2].map((k) => ({ from: iso(y - k - 1, m), to: iso(y - k, m) }));
+}
+
+/** Hourly steps become four equal quarter-hours; quarter-hour steps pass through. */
+export function toQuarters(unixSeconds: number[], price: (number | null)[]): { utcMs: number; value: number | null }[] {
+  const out: { utcMs: number; value: number | null }[] = [];
+  for (let i = 0; i < unixSeconds.length; i++) {
+    const t = unixSeconds[i] * 1000;
+    // the last point keeps the step before it
+    const step = i + 1 < unixSeconds.length ? (unixSeconds[i + 1] - unixSeconds[i]) * 1000 : i > 0 ? (unixSeconds[i] - unixSeconds[i - 1]) * 1000 : 4 * Q;
+    const next = t + step;
+    for (let s = t; s < next; s += Q) out.push({ utcMs: s, value: price[i] });
+  }
+  return out;
+}
+
+/** A missing price takes the value from the same slot a day earlier. */
+export function fillGaps(points: { utcMs: number; value: number | null }[]): {
+  points: { utcMs: number; value: number }[];
+  filledDays: string[];
+} {
+  const days = new Set<string>();
+  const out = points.map((p) => ({ utcMs: p.utcMs, value: p.value }));
+  out.forEach((p, i) => {
+    if (p.value !== null && Number.isFinite(p.value)) return;
+    if (i < 96) throw new Error('fillGaps: missing price on the first day');
+    p.value = out[i - 96].value;
+    days.add(localDate(p.utcMs));
+  });
+  return { points: out as { utcMs: number; value: number }[], filledDays: [...days] };
+}
+
+export function toPriceFile(points: { utcMs: number; value: number }[], meta: { from: string; to: string; fetchedOn: string; resolution?: PriceFile['resolution']; filledDays?: string[] }): PriceFile {
+  const { values } = toLocalGrid(points, 15, 'repeat');
+  return {
+    source: 'energy-charts.info',
+    license: 'CC BY 4.0',
+    credit: 'Energy-Charts.info, Bundesnetzagentur | SMARD.de (CC BY 4.0); converted to quarter-hours on a local-clock grid',
+    fetchedOn: meta.fetchedOn,
+    from: meta.from,
+    to: meta.to,
+    resolution: meta.resolution ?? '15min',
+    filledDays: meta.filledDays ?? [],
+    centsPerMwh: Array.from(values, (v) => Math.round(v * 100)),
+  };
+}
+
+/** Problems that must stop the monthly refresh; empty when the file is fine. */
+export function checkPrices(f: PriceFile): string[] {
+  const problems: string[] = [];
+  if (f.centsPerMwh.length !== SLOTS) problems.push(`expected ${SLOTS} quarter-hours, got ${f.centsPerMwh.length}`);
+  const bad = f.centsPerMwh.findIndex((v) => !Number.isInteger(v) || v < -50_000 || v > 100_000);
+  if (bad >= 0) problems.push(`implausible or non-integer price at slot ${bad}: ${f.centsPerMwh[bad]}`);
+  if (f.filledDays.length > 3) problems.push(`too many filled days: ${f.filledDays.join(', ')}`);
+  return problems;
+}
