@@ -60,6 +60,8 @@ No load, no PV. Prices: € 0.05 in slots 8–15 (02:00–03:45), € 0.40 in sl
 - Pessimistic = lowest, optimistic = highest of all 27.
 - The advice is **clear** only if one card beats every other card by at least the tie threshold (e.g. € 25/year) in all 27 runs. Otherwise: "Het verschil is te klein om zeker te zijn".
 
+- "Een jaar wachten" is a **one-off** amount: the expected drop in the price of the best battery (price × yearly drop). It isn't a yearly saving, so it never competes with the other cards. It only holds back the battery: if the battery wins, but in some run its lead over the next best card is no more than that drop, the advice is to wait a year before buying one.
+
 **Example** (H1, spot € 0.20 flat in all three periods, batteries priced out of reach):
 
 | Card | Feed-in costs € 0.05 | Feed-in costs € 0.10 |

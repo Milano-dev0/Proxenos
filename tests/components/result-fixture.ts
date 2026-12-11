@@ -17,11 +17,11 @@ export const referenceResult = (): CalcResult => ({
   cards: [
     card('batterij', -232, 5, 304, 'batterij 5 kWh + dynamisch + verschuiven', { paybackYears: 12.3 }),
     card('niets', 0, 0, 0, 'huidig contract'),
-    card('wachten', 0, 0, 240, 'een jaar wachten'),
+    card('wachten', 240, 300, 360, 'een jaar wachten'),
     card('verschuiven', 62, 78, 93, 'huidig contract + verschuiven'),
     card('dynamisch', -66, 117, 336, 'dynamisch + verschuiven'),
   ],
-  verdict: { clear: false, contenders: ['verschuiven', 'dynamisch', 'batterij', 'wachten'] },
+  verdict: { clear: false, contenders: ['verschuiven', 'dynamisch', 'batterij'] },
   pricesThrough: '2026-11',
   pvScaled: false,
   usedEdits: ['roundTrip'],

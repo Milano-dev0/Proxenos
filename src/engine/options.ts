@@ -110,10 +110,8 @@ export function priceYear(y: Year, p: RunParams): RunResult {
   const { niets, verschuiven, dynamisch, isDynamic } = y;
   const batterij = best(y.batteries.map((v) => ({ ...v, net: v.gross - p.batteryCostPerYear[v.sizeKwh!] })));
 
-  const others = [niets, verschuiven, ...(isDynamic ? [] : [dynamisch]), batterij];
-  const top = best(others);
-  // ponytail: a one-off price drop compared against first-year savings; upgrade: multi-year horizon
-  const drop = top === batterij && batterij.sizeKwh ? p.batteryPriceDrop * p.batteryPrice[batterij.sizeKwh] : 0;
+  // `net` is a one-off amount here, not euros per year: evaluate() only holds it against buying a battery now
+  const drop = p.batteryPriceDrop * p.batteryPrice[batterij.sizeKwh!];
   const wachten: Variant = { label: 'een jaar wachten', bill: niets.bill, gross: 0, net: drop };
 
   return {

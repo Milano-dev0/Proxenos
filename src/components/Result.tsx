@@ -60,13 +60,14 @@ export function Result({ result, children }: { result: CalcResult; children?: Re
           <li key={c.id} className="rounded bg-card p-4">
             <h3 className="text-lg font-bold">{CARD_TITLES[c.id]}</h3>
             <p className="mt-1">{capital(rangeText(c))}.</p>
-            {!c.excluded && c.id !== 'niets' && (
+            {!c.excluded && c.id !== 'niets' && c.id !== 'wachten' && (
               <p className="mt-1 text-muted">Beste keuze binnen deze optie: {c.bestLabel}</p>
             )}
             {paybackText(c) && <p className="mt-1">{paybackText(c)}</p>}
             {c.id === 'wachten' && (
               <p className="mt-1">
                 Na een jaar heb je je eerste jaarafrekening zonder salderen en weet je beter wat je verbruikt.
+                Ondertussen kun je wel je verbruik verschuiven of een ander contract kiezen.
               </p>
             )}
           </li>

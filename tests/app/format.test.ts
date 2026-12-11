@@ -27,7 +27,7 @@ const reference = (): CardResult[] => [
   card('verschuiven', 62, 78, 93),
   card('dynamisch', -66, 117, 336),
   card('batterij', -232, 5, 304, { paybackYears: 12.3 }),
-  card('wachten', 0, 0, 240),
+  card('wachten', 240, 300, 360),
 ];
 
 describe('titles and amounts', () => {
@@ -71,6 +71,22 @@ describe('rangeText', () => {
   });
 });
 
+describe('rangeText for waiting a year', () => {
+  it('is a one-off price drop, never a yearly saving', () => {
+    const t = plain(rangeText(card('wachten', 240, 300, 360)));
+    expect(t).toBe('een batterij is dan naar verwachting eenmalig tussen € 240 en € 360 goedkoper');
+    expect(t).not.toContain('per jaar');
+  });
+
+  it('one amount when the user filled in the prices', () => {
+    expect(plain(rangeText(card('wachten', 320, 320, 320)))).toBe('een batterij is dan naar verwachting eenmalig ongeveer € 320 goedkoper');
+  });
+
+  it('no price drop expected', () => {
+    expect(rangeText(card('wachten', 0, 0, 0))).toBe('een batterij is dan naar verwachting niet goedkoper');
+  });
+});
+
 describe('paybackText', () => {
   it('rounds to whole years, caps at 30, and is absent without a battery', () => {
     expect(paybackText(card('batterij', 0, 0, 0, { paybackYears: 12.3 }))).toBe('Terugverdientijd: ongeveer 12 jaar');
@@ -92,6 +108,14 @@ describe('verdictText', () => {
     expect(verdictText({ cards, verdict })).toBe('Advies: niets veranderen. Geen van de andere opties levert zeker meer op.');
   });
 
+  it('the battery leads, but by less than its price may drop', () => {
+    const verdict: Verdict = { clear: false, wait: true, contenders: ['batterij'] };
+    expect(verdictText({ cards, verdict })).toBe(
+      'Advies: wacht nog een jaar met een thuisbatterij. Die bespaart je per jaar het meest, maar wordt waarschijnlijk goedkoper. ' +
+        'Dat kan meer schelen dan nu al kopen. Het beste tot die tijd: een dynamisch contract.',
+    );
+  });
+
   it('too close to call', () => {
     const verdict: Verdict = { clear: false, contenders: ['verschuiven', 'dynamisch', 'batterij'] };
     expect(verdictText({ cards, verdict })).toBe(
@@ -108,6 +132,18 @@ describe('bestCard', () => {
   it('is otherwise the option with the highest expected saving, skipping one the household already has', () => {
     const cards = reference().map((c) => (c.id === 'dynamisch' ? { ...c, excluded: true } : c));
     expect(bestCard({ cards, verdict: { clear: false, contenders: [] } })).toBe('verschuiven');
+  });
+
+  it('never is waiting: its one-off amount does not compare with a yearly saving', () => {
+    expect(bestCard({ cards: reference(), verdict: { clear: false, contenders: [] } })).toBe('dynamisch');
+  });
+
+  it('is a battery only when its lead is more than the price drop, and never when the advice is to wait', () => {
+    const withBattery = (expected: number) => reference().map((c) => (c.id === 'batterij' ? { ...c, expected } : c));
+    const unclear = { clear: false, contenders: [] };
+    expect(bestCard({ cards: withBattery(117 + 299), verdict: unclear })).toBe('dynamisch');
+    expect(bestCard({ cards: withBattery(117 + 301), verdict: unclear })).toBe('batterij');
+    expect(bestCard({ cards: withBattery(117 + 301), verdict: { clear: false, wait: true, contenders: ['batterij'] } })).toBe('dynamisch');
   });
 });
 

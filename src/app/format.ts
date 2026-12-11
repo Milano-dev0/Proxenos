@@ -44,6 +44,12 @@ const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1)
 export function rangeText(c: CardResult): string {
   if (c.excluded) return 'dit heb je al';
   const [pess, expected, opt] = [c.pess, c.expected, c.opt].map(round5);
+  if (c.id === 'wachten') {
+    // a one-off drop in the battery price, so never "per jaar"
+    if (opt === 0) return 'een batterij is dan naar verwachting niet goedkoper';
+    const amount = pess === opt ? `ongeveer ${euro(opt)}` : `tussen ${euro(pess)} en ${euro(opt)}`;
+    return `een batterij is dan naar verwachting eenmalig ${amount} goedkoper`;
+  }
   if (pess === 0 && opt === 0) return 'verandert niets aan je kosten';
   if (pess >= 0) return `bespaart tussen ${euro(pess)} en ${euro(opt)} per jaar, waarschijnlijk rond ${euro(expected)}`;
   if (opt <= 0) return `kost tussen ${euro(opt)} en ${euro(pess)} per jaar extra, waarschijnlijk rond ${euro(expected)}`;
@@ -60,6 +66,12 @@ export function verdictText({ cards, verdict }: Pick<RunOutput, 'cards' | 'verdi
   if (verdict.clear && verdict.winner === 'niets') {
     return 'Advies: niets veranderen. Geen van de andere opties levert zeker meer op.';
   }
+  if (verdict.wait) {
+    return (
+      'Advies: wacht nog een jaar met een thuisbatterij. Die bespaart je per jaar het meest, maar wordt waarschijnlijk goedkoper. ' +
+      `Dat kan meer schelen dan nu al kopen. Het beste tot die tijd: ${IN_SENTENCE[bestCard({ cards, verdict })]}.`
+    );
+  }
   if (verdict.clear && verdict.winner) {
     const c = cards.find((x) => x.id === verdict.winner)!;
     return `Advies: ${IN_SENTENCE[c.id]} bespaart je naar schatting ${euro(c.expected)} per jaar.`;
@@ -68,10 +80,17 @@ export function verdictText({ cards, verdict }: Pick<RunOutput, 'cards' | 'verdi
   return `Het verschil is te klein om zeker te zijn. Deze opties komen het meest in de buurt: ${list(names)}.`;
 }
 
-/** The option "Volgende stap" is about: the clear winner, or else the highest expected saving. */
+/**
+ * The option "Volgende stap" is about: the clear winner, or else the highest expected saving. Never waiting (a one-off
+ * amount); a battery only when it leads by more than its price may drop.
+ */
 export function bestCard({ cards, verdict }: Pick<RunOutput, 'cards' | 'verdict'>): CardId {
   if (verdict.clear && verdict.winner) return verdict.winner;
-  return cards.filter((c) => !c.excluded).reduce((a, b) => (b.expected > a.expected ? b : a)).id;
+  const drop = cards.find((c) => c.id === 'wachten')?.expected ?? 0;
+  const value = (c: CardResult) => (c.id === 'batterij' ? c.expected - drop : c.expected);
+  return cards
+    .filter((c) => !c.excluded && c.id !== 'wachten' && !(verdict.wait && c.id === 'batterij'))
+    .reduce((a, b) => (value(b) > value(a) ? b : a)).id;
 }
 
 export function notesText({ pvScaled, usedEdits }: Pick<RunOutput, 'pvScaled' | 'usedEdits'>): string[] {

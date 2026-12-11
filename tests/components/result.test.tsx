@@ -26,6 +26,12 @@ describe('Result', () => {
     expect(text).toContain('Na een jaar heb je je eerste jaarafrekening zonder salderen en weet je beter wat je verbruikt.');
   });
 
+  it('waiting: a one-off amount, what you can do meanwhile, and no "best choice" of one', () => {
+    expect(text).toContain('Een batterij is dan naar verwachting eenmalig tussen € 240 en € 360 goedkoper.');
+    expect(text).toContain('Ondertussen kun je wel je verbruik verschuiven of een ander contract kiezen.');
+    expect(text).not.toContain('Beste keuze binnen deze optie: een jaar wachten');
+  });
+
   it('shows the price date and the notes', () => {
     expect(text).toContain('prijsdata t/m november 2026');
     expect(text).toContain('Met jouw eigen waarde voor: rendement van de batterij.');
