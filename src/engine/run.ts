@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // One entry point: a quick-estimate form plus the data files -> the five option cards and the verdict.
 import { BATTERY, DAL_PRESETS, DYNAMIC_DEFAULT, FEED_IN_COST, SHIFT_WINDOWS, TAX, TIE_THRESHOLD } from '../config/tariffs-2027';
-import { dalMask, type Contract, type DalWindow } from './bill';
+import { dalMask, type Contract, type DalWindow, type DynamicContract } from './bill';
 import { HOLIDAY_DAYS } from './holidays';
 import type { Household } from './options';
 import { buildProfiles, type Orientation, type QuickInput } from './profile';
@@ -66,23 +66,29 @@ function averageDay(s: Series): number[] {
 
 export function run(input: RunInput, data: RunData): RunOutput {
   const edits = input.edits ?? {};
-  // a feed-in cost edit only reaches a fixed contract (options.ts), so it is not reported for a dynamic one
-  const usedEdits = (Object.keys(edits) as (keyof Edits)[]).filter(
-    (k) => edits[k] !== undefined && !(k === 'feedInCost' && input.contract.kind === 'dynamic'),
-  );
+  // with a dynamic contract now, a feed-in cost edit reaches nothing (options.ts) and the fixed costs are the
+  // same for every option: neither is reported
+  const idle: (keyof Edits)[] = input.contract.kind === 'dynamic' ? ['feedInCost', 'dynamicFixed'] : [];
+  const usedEdits = (Object.keys(edits) as (keyof Edits)[]).filter((k) => edits[k] !== undefined && !idle.includes(k));
+  const withEdits = (c: DynamicContract): DynamicContract => ({
+    kind: 'dynamic',
+    markupPerKwh: edits.dynamicMarkup ?? c.markupPerKwh,
+    feedInFeePerKwh: edits.dynamicFeedInFee ?? c.feedInFeePerKwh,
+    fixedPerYear: edits.dynamicFixed ?? c.fixedPerYear,
+  });
   const range = (r: Range, edit: number | undefined): Range => (edit === undefined ? r : { low: edit, high: edit });
 
   const { load, pv, pvScaled } = buildProfiles(input.quick, data);
   const household: Household = {
     load,
     pv,
-    current: input.contract, // "één tarief": the dal mask is empty, so every kWh is billed at the normal rate
-    dynamicOffer: {
+    current: input.contract.kind === 'dynamic' ? withEdits(input.contract) : input.contract, // "één tarief": the dal mask is empty, so every kWh is billed at the normal rate
+    dynamicOffer: withEdits({
       kind: 'dynamic',
-      markupPerKwh: edits.dynamicMarkup ?? DYNAMIC_DEFAULT.markupPerKwh.value,
-      feedInFeePerKwh: edits.dynamicFeedInFee ?? DYNAMIC_DEFAULT.feedInFeePerKwh.value,
-      fixedPerYear: edits.dynamicFixed ?? DYNAMIC_DEFAULT.fixedPerYear.value,
-    },
+      markupPerKwh: DYNAMIC_DEFAULT.markupPerKwh.value,
+      feedInFeePerKwh: DYNAMIC_DEFAULT.feedInFeePerKwh.value,
+      fixedPerYear: DYNAMIC_DEFAULT.fixedPerYear.value,
+    }),
     flex: input.flex,
     windows: SHIFT_WINDOWS,
     dal: dalFor(input.dal),

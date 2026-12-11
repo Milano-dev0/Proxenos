@@ -36,7 +36,8 @@ describe('Assumptions', () => {
     expect(t).toContain('21 %');
     expect(t).toContain('€ 628,69');
     expect(t).toContain('50 %');
-    expect(t.match(/verandert de besparing niet/g)).toHaveLength(2);
+    expect(t.match(/verandert de besparing niet/g)).toHaveLength(1); // the tax refund; VAT is in every dynamic price
+    expect(t).toContain('wettelijk tarief');
     expect(t).toContain('wettelijk minimum');
     expect(html).toContain(`href="${TAX.minFeedInShare.sourceUrl}"`);
     expect(html).not.toContain('id="vat"');

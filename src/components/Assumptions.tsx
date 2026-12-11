@@ -20,7 +20,7 @@ const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const ITEMS: { key: AssumptionKey; label: string; now: string; source: Sourced<unknown>; suffix: string }[] = [
   { key: 'feedInCost', label: capital(EDIT_LABELS.feedInCost), now: `${between(eur(FEED_IN_COST.value.low, 2), eur(FEED_IN_COST.value.high, 2))} per kWh`, source: FEED_IN_COST, suffix: '€/kWh' },
   { key: 'energyTax', label: capital(EDIT_LABELS.energyTax), now: `${eur(TAX.energyTaxPerKwh.value, 2)} per kWh, zonder btw`, source: TAX.energyTaxPerKwh, suffix: '€/kWh' },
-  { key: 'dynamicMarkup', label: capital(EDIT_LABELS.dynamicMarkup), now: `${eur(DYNAMIC_DEFAULT.markupPerKwh.value, 2)} per kWh`, source: DYNAMIC_DEFAULT.markupPerKwh, suffix: '€/kWh' },
+  { key: 'dynamicMarkup', label: capital(EDIT_LABELS.dynamicMarkup), now: `${eur(DYNAMIC_DEFAULT.markupPerKwh.value, 2)} per kWh, zonder btw`, source: DYNAMIC_DEFAULT.markupPerKwh, suffix: '€/kWh' },
   { key: 'dynamicFeedInFee', label: capital(EDIT_LABELS.dynamicFeedInFee), now: `${eur(DYNAMIC_DEFAULT.feedInFeePerKwh.value, 2)} per kWh`, source: DYNAMIC_DEFAULT.feedInFeePerKwh, suffix: '€/kWh' },
   { key: 'dynamicFixed', label: capital(EDIT_LABELS.dynamicFixed), now: `${eur(DYNAMIC_DEFAULT.fixedPerYear.value)} per jaar`, source: DYNAMIC_DEFAULT.fixedPerYear, suffix: '€ per jaar' },
   { key: 'batteryPrice5', label: capital(EDIT_LABELS.batteryPrice5), now: between(eur(BATTERY.price[5].value.low), eur(BATTERY.price[5].value.high)), source: BATTERY.price[5], suffix: '€' },
@@ -33,7 +33,7 @@ const ITEMS: { key: AssumptionKey; label: string; now: string; source: Sourced<u
 ];
 
 const FIXED: { label: string; now: string; source: Sourced<number>; note: string }[] = [
-  { label: 'Btw op stroom', now: pct(TAX.vat.value), source: TAX.vat, note: 'verandert de besparing niet' },
+  { label: 'Btw op stroom', now: pct(TAX.vat.value), source: TAX.vat, note: 'wettelijk tarief' },
   { label: 'Vermindering energiebelasting per jaar', now: eur(TAX.taxRefundPerYear.value, 2), source: TAX.taxRefundPerYear, note: 'verandert de besparing niet' },
   { label: 'Terugleververgoeding: deel van de kale stroomprijs', now: pct(TAX.minFeedInShare.value), source: TAX.minFeedInShare, note: 'wettelijk minimum' },
 ];

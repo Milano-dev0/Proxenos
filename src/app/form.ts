@@ -44,7 +44,7 @@ export function parseDecimal(s: string): number | null {
   if (/^-?\d+$/.test(t)) n = t;
   else if (/^-?\d{1,3}(\.\d{3})+,\d+$/.test(t)) n = t.replaceAll('.', '').replace(',', '.');
   else if (/^-?\d+,\d+$/.test(t)) n = t.replace(',', '.');
-  else if (/^-?\d{1,3}(\.\d{3})+$/.test(t)) n = t.replaceAll('.', ''); // '3.500' is three thousand five hundred
+  else if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(t)) n = t.replaceAll('.', ''); // '3.500' is three thousand five hundred
   else if (/^-?\d+\.\d+$/.test(t)) n = t;
   else return null;
   return Number(n);
@@ -100,9 +100,8 @@ export function validate(f: FormState): { ok: true; input: RunInput } | { ok: fa
   const errors: FieldErrors = {};
 
   /** A number in [min, max], or an error. `ask` is the "Vul … in" sentence for an empty field. */
-  const num = (key: keyof FieldErrors, raw: string, min: number, max: number, ask: string, optional = false): number => {
+  const num = (key: keyof FieldErrors, raw: string, min: number, max: number, ask: string): number => {
     if (raw.trim() === '') {
-      if (optional) return 0;
       errors[key] = ask;
       return NaN;
     }
@@ -131,8 +130,9 @@ export function validate(f: FormState): { ok: true; input: RunInput } | { ok: fa
   const een = f.dalMode === 'een';
   const importNormalKwh = num('importNormal', f.importNormal, 0, 100_000,
     'Vul je stroomverbruik in, zoals op je jaarafrekening. Bijvoorbeeld 2500.');
-  const importDalKwh = num('importDal', f.importDal, 0, 100_000,
-    'Vul je verbruik in het daltarief in, zoals op je jaarafrekening. Bijvoorbeeld 1500.', een);
+  // with one rate the field is hidden, so a value typed before must not count
+  const importDalKwh = een ? 0 : num('importDal', f.importDal, 0, 100_000,
+    'Vul je verbruik in het daltarief in, zoals op je jaarafrekening. Bijvoorbeeld 1500.');
   const exportKwh = num('exportKwh', f.exportKwh, 0, 100_000,
     'Vul in hoeveel stroom je teruglevert, zoals op je jaarafrekening. Bijvoorbeeld 3000.');
 

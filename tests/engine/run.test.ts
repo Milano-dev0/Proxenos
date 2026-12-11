@@ -64,6 +64,19 @@ describe('run', () => {
     expect(card(edited, 'batterij').pess).not.toBeCloseTo(card(plain, 'batterij').pess, 6);
   });
 
+  it('uses the own values for a dynamic contract when that is the current contract', () => {
+    const plain = run(input({ contract: dynamicOffer }), data());
+    const markup = run(input({ contract: dynamicOffer, edits: { dynamicMarkup: 0.1 } }), data());
+    const fee = run(input({ contract: dynamicOffer, edits: { dynamicFeedInFee: 0.1 } }), data());
+    expect(card(markup, 'batterij').opt).toBeGreaterThan(card(plain, 'batterij').opt + 1);
+    expect(card(fee, 'batterij').opt).toBeGreaterThan(card(plain, 'batterij').opt + 1);
+  });
+
+  it('does not report own fixed costs for a current dynamic contract: they are the same for every option', () => {
+    expect(run(input({ contract: dynamicOffer, edits: { dynamicFixed: 10 } }), data()).usedEdits).not.toContain('dynamicFixed');
+    expect(run(input({ edits: { dynamicFixed: 10 } }), data()).usedEdits).toContain('dynamicFixed');
+  });
+
   it('does not report a feed-in cost edit for a dynamic contract, where it changes nothing', () => {
     const r = run(input({ contract: dynamicOffer, edits: { feedInCost: 0.12 } }), data());
     expect(r.usedEdits).not.toContain('feedInCost');

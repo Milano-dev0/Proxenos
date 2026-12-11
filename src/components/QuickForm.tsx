@@ -133,7 +133,7 @@ export function QuickForm({ form: f, errors: e, onChange: set, onSubmit, busy }:
         <p className="mt-1">Apparaten die je ook kunt aanzetten als de zon schijnt.</p>
         {field('washesPerWeek', 'Wasbeurten per week', 'Bijvoorbeeld 3.')}
         {field('dishPerWeek', 'Vaatwasbeurten per week', 'Bijvoorbeeld 5.')}
-        <Check id="dishwasherDaytime" label="De vaatwasser draait al overdag" checked={f.dishwasherDaytime} onChange={(v) => set({ dishwasherDaytime: v })} />
+        <Check id="dishwasherDaytime" label="De vaatwasser kan ook overdag draaien" checked={f.dishwasherDaytime} onChange={(v) => set({ dishwasherDaytime: v })} />
         {field('evKwhPerWeek', 'Elektrische auto: laden per week', 'Hoeveel kWh je auto thuis laadt. Geen elektrische auto? Vul 0 in.', 'kWh')}
         <Check id="evHomeDaytime" label="De auto staat overdag vaak thuis" checked={f.evHomeDaytime} onChange={(v) => set({ evHomeDaytime: v })} />
       </fieldset>

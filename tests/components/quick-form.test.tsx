@@ -10,4 +10,9 @@ describe('QuickForm before the island has loaded', () => {
   it('a native submit goes nowhere, so the numbers never reach a server log', () => {
     expect(html).toMatch(/<form[^>]*method="dialog"/);
   });
+
+  it('asks whether the dishwasher can move to daytime, which is what the engine does with it', () => {
+    expect(html).toContain('De vaatwasser kan ook overdag draaien');
+    expect(html).not.toContain('draait al overdag');
+  });
 });

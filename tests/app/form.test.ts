@@ -37,6 +37,11 @@ describe('parseDecimal', () => {
     expect(parseDecimal('1.234,56')).toBe(1234.56);
   });
 
+  it('reads a point after a zero as a decimal point, also before three digits', () => {
+    expect(parseDecimal('0.015')).toBe(0.015);
+    expect(parseDecimal('0.270')).toBe(0.27);
+  });
+
   it('ignores a euro sign', () => {
     expect(parseDecimal('€ 0,27')).toBe(0.27);
   });
@@ -81,6 +86,11 @@ describe('validate', () => {
     const input = inputOf(reference({ dalMode: 'een', importDal: '' }));
     expect(input.dal).toBe('een');
     expect(input.quick.importDalKwh).toBe(0);
+  });
+
+  it('leaves out an off-peak use filled in before choosing "één tarief": that field is hidden', () => {
+    expect(inputOf(reference({ dalMode: 'een', importDal: '1000' })).quick.importDalKwh).toBe(0);
+    expect(inputOf(reference({ dalMode: 'een', importDal: 'abc' })).quick.importDalKwh).toBe(0);
   });
 
   it("maps a grid operator to its off-peak preset", () => {
