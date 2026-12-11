@@ -47,9 +47,21 @@ const SPECS: Record<BatterySize, Omit<BatterySpec, 'roundTrip'>> = {
   10: { capacityKwh: 10, powerKw: BATTERY.sizes[10].powerKw.value },
 };
 
+/** Every option's yearly bill, before the battery is paid for: the slow part of a run. */
+interface Year {
+  niets: Variant;
+  verschuiven: Variant;
+  dynamisch: Variant;
+  batteries: Variant[];
+  isDynamic: boolean;
+}
+
 const best = (vs: Variant[]) => vs.reduce((a, b) => (b.net > a.net ? b : a));
 
-export function runOnce(h: Household, p: RunParams): RunResult {
+/** What `simulateYear` reads. No battery prices: runs that differ only in those share one year. */
+export type YearParams = Pick<RunParams, 'spot' | 'tax' | 'feedInCostPerKwh' | 'roundTrip'>;
+
+export function simulateYear(h: Household, p: YearParams): Year {
   const current: Contract =
     h.current.kind === 'fixed' ? { ...h.current, feedInCostPerKwh: p.feedInCostPerKwh } : h.current;
   const isDynamic = (c: Contract) => c.kind === 'dynamic';
@@ -65,7 +77,7 @@ export function runOnce(h: Household, p: RunParams): RunResult {
   const variant = (label: string, f: Flows, c: Contract, sizeKwh?: BatterySize): Variant => {
     const b = cost(f, c);
     const gross = base - b;
-    return { label, bill: b, gross, net: gross - (sizeKwh ? p.batteryCostPerYear[sizeKwh] : 0), sizeKwh };
+    return { label, bill: b, gross, net: gross, sizeKwh };
   };
 
   const niets = variant('huidig contract', plain, current);
@@ -90,21 +102,29 @@ export function runOnce(h: Household, p: RunParams): RunResult {
       }
     }
   }
-  const batterij = best(batteries);
+  return { niets, verschuiven, dynamisch, batteries, isDynamic: isDynamic(current) };
+}
 
-  const others = [niets, verschuiven, ...(isDynamic(current) ? [] : [dynamisch]), batterij];
+/** Pay for the batteries and pick the best of each card. */
+export function priceYear(y: Year, p: RunParams): RunResult {
+  const { niets, verschuiven, dynamisch, isDynamic } = y;
+  const batterij = best(y.batteries.map((v) => ({ ...v, net: v.gross - p.batteryCostPerYear[v.sizeKwh!] })));
+
+  const others = [niets, verschuiven, ...(isDynamic ? [] : [dynamisch]), batterij];
   const top = best(others);
   // ponytail: a one-off price drop compared against first-year savings; upgrade: multi-year horizon
   const drop = top === batterij && batterij.sizeKwh ? p.batteryPriceDrop * p.batteryPrice[batterij.sizeKwh] : 0;
-  const wachten: Variant = { label: 'een jaar wachten', bill: base, gross: 0, net: drop };
+  const wachten: Variant = { label: 'een jaar wachten', bill: niets.bill, gross: 0, net: drop };
 
   return {
     cards: {
       niets: { best: niets, excluded: false },
       verschuiven: { best: verschuiven, excluded: false },
-      dynamisch: { best: dynamisch, excluded: isDynamic(current) },
+      dynamisch: { best: dynamisch, excluded: isDynamic },
       batterij: { best: batterij, excluded: false },
       wachten: { best: wachten, excluded: false },
     },
   };
 }
+
+export const runOnce = (h: Household, p: RunParams): RunResult => priceYear(simulateYear(h, p), p);

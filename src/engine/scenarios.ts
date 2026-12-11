@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { TaxAssumptions } from './bill';
-import { CARD_ORDER, runOnce, type BatterySize, type CardId, type Household, type RunParams } from './options';
+import { CARD_ORDER, priceYear, simulateYear, type BatterySize, type CardId, type Household, type RunParams } from './options';
 import type { Series } from './time';
 
 /** A user edit sets low === high. */
@@ -73,7 +73,13 @@ export function runs(a: Assumptions): RunParams[] {
 }
 
 export function evaluate(h: Household, a: Assumptions): { cards: CardResult[]; verdict: Verdict } {
-  const results = runs(a).map((p) => runOnce(h, p));
+  const years = new Map<string, ReturnType<typeof simulateYear>>();
+  const results = runs(a).map((p) => {
+    const key = [a.spots.indexOf(p.spot), p.feedInCostPerKwh, p.roundTrip].join();
+    const year = years.get(key) ?? simulateYear(h, p);
+    years.set(key, year);
+    return priceYear(year, p);
+  });
   const midpoint = results.slice(-3);
 
   const cards = CARD_ORDER.map((id): CardResult => {
