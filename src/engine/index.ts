@@ -6,5 +6,6 @@ export type { Contract, DalWindow, DynamicContract, FixedContract, TaxAssumption
 export type { Flex, ShiftWindows } from './shift';
 export { SLOTS, toLocalGrid, weekdaysOf, type Series } from './time';
 export { dalMask } from './bill';
+export { HOLIDAY_DAYS } from './holidays';
 export { run, type Edits, type RunData, type RunInput, type RunOutput } from './run';
 export { buildProfiles, type Orientation, type QuickInput } from './profile';

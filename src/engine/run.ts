@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // One entry point: a quick-estimate form plus the data files -> the five option cards and the verdict.
-import { BATTERY, DAL_PRESETS, DYNAMIC_DEFAULT, FEED_IN_COST, HOLIDAYS_2027, SHIFT_WINDOWS, TAX, TIE_THRESHOLD } from '../config/tariffs-2027';
-import { dalMask, type Contract, type DalWindow } from './bill';
+import { BATTERY, DAL_PRESETS, DYNAMIC_DEFAULT, FEED_IN_COST, SHIFT_WINDOWS, TAX, TIE_THRESHOLD } from '../config/tariffs-2027';
+import { dalMask, type Contract, type DalWindow, type DynamicContract } from './bill';
+import { HOLIDAY_DAYS } from './holidays';
 import type { Household } from './options';
 import { buildProfiles, type Orientation, type QuickInput } from './profile';
 import { evaluate, type Assumptions, type Range } from './scenarios';
 import type { Flex } from './shift';
-import { slotIndex, SLOTS, SLOTS_PER_DAY, weekdaysOf, type Series } from './time';
+import { SLOTS, SLOTS_PER_DAY, weekdaysOf, type Series } from './time';
 
 export interface RunData {
   prices: [Series, Series, Series]; // €/kWh excl. VAT, p0 = newest period
@@ -23,6 +24,10 @@ export interface Edits {
   batteryPrice10: number;
   dynamicMarkup: number;
   energyTax: number;
+  lifetimeYears: number;
+  batteryPriceDrop: number;
+  dynamicFeedInFee: number;
+  dynamicFixed: number;
 }
 
 export interface RunInput {
@@ -38,11 +43,12 @@ export interface RunOutput extends ReturnType<typeof evaluate> {
   pricesThrough: string;
   pvScaled: boolean;
   usedEdits: (keyof Edits)[];
+  /** The yearly average day: load and PV in kW per quarter-hour, 96 values each. */
+  day: { load: number[]; pv: number[] };
 }
 
 // The load profile is shaped on the 2027 calendar, so off-peak weekends and holidays use 2027 too.
 const WEEKDAYS_2027 = weekdaysOf('2027-01-01');
-const HOLIDAY_DAYS = HOLIDAYS_2027.value.map(([m, d]) => slotIndex(m, d, 0) / SLOTS_PER_DAY);
 
 /** The off-peak mask run() bills with; the load-profile build checks it against Het Normo's own calendar. */
 export function dalFor(dal: RunInput['dal']): Uint8Array {
@@ -51,22 +57,38 @@ export function dalFor(dal: RunInput['dal']): Uint8Array {
   return dalMask(w, WEEKDAYS_2027);
 }
 
+/** Mean over the year of each quarter-hour of the day, in kW (kWh per quarter x 4). */
+function averageDay(s: Series): number[] {
+  const out = new Array<number>(SLOTS_PER_DAY).fill(0);
+  for (let i = 0; i < SLOTS; i++) out[i % SLOTS_PER_DAY] += (s[i] * 4 * SLOTS_PER_DAY) / SLOTS;
+  return out;
+}
+
 export function run(input: RunInput, data: RunData): RunOutput {
   const edits = input.edits ?? {};
-  const usedEdits = (Object.keys(edits) as (keyof Edits)[]).filter((k) => edits[k] !== undefined);
+  // with a dynamic contract now, a feed-in cost edit reaches nothing (options.ts) and the fixed costs are the
+  // same for every option: neither is reported
+  const idle: (keyof Edits)[] = input.contract.kind === 'dynamic' ? ['feedInCost', 'dynamicFixed'] : [];
+  const usedEdits = (Object.keys(edits) as (keyof Edits)[]).filter((k) => edits[k] !== undefined && !idle.includes(k));
+  const withEdits = (c: DynamicContract): DynamicContract => ({
+    kind: 'dynamic',
+    markupPerKwh: edits.dynamicMarkup ?? c.markupPerKwh,
+    feedInFeePerKwh: edits.dynamicFeedInFee ?? c.feedInFeePerKwh,
+    fixedPerYear: edits.dynamicFixed ?? c.fixedPerYear,
+  });
   const range = (r: Range, edit: number | undefined): Range => (edit === undefined ? r : { low: edit, high: edit });
 
   const { load, pv, pvScaled } = buildProfiles(input.quick, data);
   const household: Household = {
     load,
     pv,
-    current: input.contract, // "één tarief": the dal mask is empty, so every kWh is billed at the normal rate
-    dynamicOffer: {
+    current: input.contract.kind === 'dynamic' ? withEdits(input.contract) : input.contract, // "één tarief": the dal mask is empty, so every kWh is billed at the normal rate
+    dynamicOffer: withEdits({
       kind: 'dynamic',
-      markupPerKwh: edits.dynamicMarkup ?? DYNAMIC_DEFAULT.markupPerKwh.value,
+      markupPerKwh: DYNAMIC_DEFAULT.markupPerKwh.value,
       feedInFeePerKwh: DYNAMIC_DEFAULT.feedInFeePerKwh.value,
       fixedPerYear: DYNAMIC_DEFAULT.fixedPerYear.value,
-    },
+    }),
     flex: input.flex,
     windows: SHIFT_WINDOWS,
     dal: dalFor(input.dal),
@@ -85,9 +107,15 @@ export function run(input: RunInput, data: RunData): RunOutput {
       5: range(BATTERY.price[5].value, edits.batteryPrice5),
       10: range(BATTERY.price[10].value, edits.batteryPrice10),
     },
-    lifetimeYears: BATTERY.lifetimeYears.value,
-    batteryPriceDrop: BATTERY.priceDrop.value,
+    lifetimeYears: range(BATTERY.lifetimeYears.value, edits.lifetimeYears),
+    batteryPriceDrop: edits.batteryPriceDrop ?? BATTERY.priceDrop.value,
     tieThreshold: TIE_THRESHOLD.value,
   };
-  return { ...evaluate(household, assumptions), pricesThrough: data.pricesThrough, pvScaled, usedEdits };
+  return {
+    ...evaluate(household, assumptions),
+    pricesThrough: data.pricesThrough,
+    pvScaled,
+    usedEdits,
+    day: { load: averageDay(load), pv: averageDay(pv) },
+  };
 }

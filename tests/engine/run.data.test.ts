@@ -3,25 +3,17 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FIXED_DEFAULT } from '../../src/config/tariffs-2027';
-import type { Orientation } from '../../src/engine/profile';
+import { toRunData } from '../../src/app/data';
 import { run, type RunData, type RunInput } from '../../src/engine/run';
-import type { Series } from '../../src/engine/time';
 import { SPEED_LIMIT_MS } from './households';
 
 const files = ['prices-p0', 'prices-p1', 'prices-p2', 'solar', 'load-profile'].map((f) => `public/data/${f}.json`);
 const read = (f: string) => JSON.parse(readFileSync(f, 'utf8'));
-const toSeries = (xs: number[], div: number): Series => Float64Array.from(xs, (x) => x / div);
 
 describe.skipIf(!files.every(existsSync))('run on real data', () => {
   const load = (): RunData => {
     const [p0, p1, p2, solar, profile] = files.map(read);
-    const [y, m] = (p0.to as string).split('-').map(Number); // exclusive end -> last month with prices
-    return {
-      prices: [p0, p1, p2].map((p) => toSeries(p.centsPerMwh, 100 * 1000)) as [Series, Series, Series],
-      pricesThrough: m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`,
-      loadFractions: toSeries(profile.fractionsE9, 1e9),
-      solarPerKwp: Object.fromEntries(Object.entries(solar.whPerKwp as Record<string, number[]>).map(([k, v]) => [k, toSeries(v, 1000)])) as Record<Orientation, Series>,
-    };
+    return toRunData({ prices: [p0, p1, p2], solar, profile });
   };
   const reference: RunInput = {
     quick: { importNormalKwh: 1600, importDalKwh: 1100, exportKwh: 3200, kWp: 4.5, orientation: 'south' },

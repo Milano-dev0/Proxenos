@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { TaxAssumptions } from './bill';
-import { CARD_ORDER, runOnce, type BatterySize, type CardId, type Household, type RunParams } from './options';
+import { CARD_ORDER, priceYear, simulateYear, type BatterySize, type CardId, type Household, type RunParams } from './options';
 import type { Series } from './time';
 
 /** A user edit sets low === high. */
@@ -33,6 +33,8 @@ export interface CardResult {
 export interface Verdict {
   clear: boolean;
   winner?: CardId;
+  /** The battery saves the most per year, but in some run by no more than its price may drop in a year. */
+  wait?: true;
   contenders: CardId[];
 }
 
@@ -73,7 +75,13 @@ export function runs(a: Assumptions): RunParams[] {
 }
 
 export function evaluate(h: Household, a: Assumptions): { cards: CardResult[]; verdict: Verdict } {
-  const results = runs(a).map((p) => runOnce(h, p));
+  const years = new Map<string, ReturnType<typeof simulateYear>>();
+  const results = runs(a).map((p) => {
+    const key = [a.spots.indexOf(p.spot), p.feedInCostPerKwh, p.roundTrip].join();
+    const year = years.get(key) ?? simulateYear(h, p);
+    years.set(key, year);
+    return priceYear(year, p);
+  });
   const midpoint = results.slice(-3);
 
   const cards = CARD_ORDER.map((id): CardResult => {
@@ -98,7 +106,9 @@ export function evaluate(h: Household, a: Assumptions): { cards: CardResult[]; v
   // A card that changes nothing versus "niets doen" in every run (no flexible appliances, no battery gain)
   // is the same advice, not a competing one.
   const sameAsNiets = (id: CardId) => id !== 'niets' && results.every((r) => r.cards[id].best.net === r.cards.niets.best.net);
-  const ids = CARD_ORDER.filter((id) => !results[0].cards[id].excluded && !sameAsNiets(id));
+  // Waiting a year rules nothing else out (shifting and switching contracts stay possible), so it is no rival
+  // of the other cards: it only holds back the battery, below.
+  const ids = CARD_ORDER.filter((id) => id !== 'wachten' && !results[0].cards[id].excluded && !sameAsNiets(id));
   const contenders = ids.filter((id) =>
     results.some((r) => {
       const top = Math.max(...ids.map((x) => r.cards[x].best.net));
@@ -108,5 +118,13 @@ export function evaluate(h: Household, a: Assumptions): { cards: CardResult[]; v
   const winner = ids.find((x) =>
     results.every((r) => ids.every((y) => y === x || r.cards[x].best.net - r.cards[y].best.net >= a.tieThreshold)),
   );
+  // ponytail: a one-off price drop against one year's lead; upgrade: multi-year horizon
+  const wait =
+    winner === 'batterij' &&
+    results.some((r) => {
+      const next = Math.max(...ids.filter((id) => id !== 'batterij').map((id) => r.cards[id].best.net));
+      return r.cards.batterij.best.net - next <= r.cards.wachten.best.net;
+    });
+  if (wait) return { cards, verdict: { clear: false, wait, contenders } };
   return { cards, verdict: winner ? { clear: true, winner, contenders } : { clear: false, contenders } };
 }

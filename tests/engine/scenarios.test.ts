@@ -34,7 +34,7 @@ describe('evaluate', () => {
   });
 
   it('can clearly advise "niets doen": cards identical to it in every run do not count as a tie', () => {
-    // no flexible appliances (verschuiven = niets), dear dynamic offer, batteries priced out (wachten = 0)
+    // no flexible appliances (verschuiven = niets), dear dynamic offer, batteries priced out
     const h = {
       ...h1Household(),
       dynamicOffer: { ...dynamicOffer, markupPerKwh: 0.1 },
@@ -66,8 +66,36 @@ describe('evaluate', () => {
     expect(r.cards.map((c) => c.id)).toEqual(CARD_ORDER);
     expect(r.cards.find((c) => c.id === 'dynamisch')!.excluded).toBe(true);
     expect(r.verdict.contenders).not.toContain('dynamisch');
-    // wachten is 0 in every run here (the battery never tops), so it is the same advice as niets
+    // wachten is a one-off amount, not a yearly saving: it never competes
     expect(r.verdict.contenders).toEqual(['niets', 'verschuiven', 'batterij']);
+  });
+
+  describe('the battery against waiting a year', () => {
+    // a 1,000 euro battery beats every other card by well over the 25 euro threshold in every run
+    const cheap = { batteryPrice: { 5: { low: 1000, high: 1000 }, 10: { low: 1000, high: 1000 } } };
+    const others = ['niets', 'verschuiven', 'dynamisch'] as const;
+    const smallestLead = () =>
+      Math.min(
+        ...runs(assumptions(cheap)).map((p) => {
+          const { cards } = runOnce(h1Household(), p);
+          return cards.batterij.best.net - Math.max(...others.map((id) => cards[id].best.net));
+        }),
+      );
+    const verdictAt = (dropEuro: number) => evaluate(h1Household(), assumptions({ ...cheap, batteryPriceDrop: dropEuro / 1000 })).verdict;
+
+    it('advises the battery when its lead is more than the price drop in every run', () => {
+      expect(smallestLead()).toBeGreaterThan(25); // control: the threshold alone would advise the battery
+      expect(verdictAt(smallestLead() - 1)).toEqual({ clear: true, winner: 'batterij', contenders: ['batterij'] });
+    });
+
+    it('advises waiting when the price drop is more than its lead in some run', () => {
+      expect(verdictAt(smallestLead() + 1)).toEqual({ clear: false, wait: true, contenders: ['batterij'] });
+    });
+
+    it('a price drop changes nothing when another card wins', () => {
+      const at = (batteryPriceDrop: number) => evaluate(h1Household(), assumptions({ ...noBattery, batteryPriceDrop })).verdict;
+      expect(at(0.5)).toEqual(at(0));
+    });
   });
 
   it('gives a payback time for the battery card', () => {

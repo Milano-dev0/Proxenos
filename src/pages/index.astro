@@ -1,16 +1,35 @@
 ---
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import Base from '../layouts/Base.astro';
 ---
-<html lang="nl">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Proxenos — in aanbouw</title>
-  </head>
-  <body>
-    <main>
-      <h1>Proxenos — in aanbouw</h1>
-      <p>Deze site is nog in aanbouw.</p>
-    </main>
-  </body>
-</html>
+
+<Base
+  title="Proxenos — wat doe je met je zonnepanelen na 2027?"
+  description="Bereken wat je het beste kunt doen als de salderingsregeling stopt: niets doen, verbruik verschuiven, een dynamisch contract, een thuisbatterij of een jaar wachten."
+>
+  <h1 class="mt-4 text-3xl font-bold">Zonnepanelen na 2027: wat is voor jou het slimst?</h1>
+  <p class="mt-4">
+    Op 1 januari 2027 stopt het salderen. Salderen betekent: de stroom die je teruglevert, mag je nu nog wegstrepen
+    tegen de stroom die je van het net haalt. Daarna kan dat niet meer. Teruggeleverde stroom levert dan minder op.
+  </p>
+  <p class="mt-4">Je hebt vijf keuzes:</p>
+  <ul class="mt-2 list-disc pl-6">
+    <li><strong>Niets doen.</strong> Je houdt je contract zoals het is.</li>
+    <li><strong>Verbruik verschuiven.</strong> Je wast en vaatwast vaker als de zon schijnt. Dat kost niets.</li>
+    <li><strong>Dynamisch contract.</strong> Je betaalt per kwartier de prijs van dat moment.</li>
+    <li><strong>Thuisbatterij.</strong> Je bewaart je zonnestroom voor later.</li>
+    <li><strong>Een jaar wachten.</strong> Je kiest pas als je je eerste rekening zonder salderen hebt.</li>
+  </ul>
+  <p class="mt-4">
+    Proxenos rekent voor jou uit wat elke keuze per jaar scheelt. De berekening gebeurt op je eigen apparaat. Je
+    gegevens gaan nergens heen.
+  </p>
+  <p class="mt-6">
+    <a
+      href="/bereken"
+      class="inline-block min-h-11 rounded bg-accent px-5 py-3 font-semibold text-on-accent no-underline"
+    >
+      Bereken wat het beste voor jou is
+    </a>
+  </p>
+</Base>

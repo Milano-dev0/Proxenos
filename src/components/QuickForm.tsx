@@ -1,0 +1,146 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The quick-estimate form. All texts are concept (B1) — laten controleren.
+import type { FieldErrors, FormState } from '../app/form';
+import { GRID_OPERATORS } from '../config/tariffs-2027';
+import { Field } from './Field';
+
+type Patch = (p: Partial<FormState>) => void;
+
+const control = 'min-h-11 rounded border-2 border-current bg-page px-3 py-2';
+
+function Select({ id, label, hint, value, options, onChange }: {
+  id: string;
+  label: string;
+  hint?: string;
+  value: string;
+  options: [string, string][];
+  onChange: (v: string) => void;
+}) {
+  return (
+    <div className="mt-4">
+      <label htmlFor={id} className="block font-semibold">
+        {label}
+      </label>
+      {hint && (
+        <p id={`${id}-hint`} className="text-muted">
+          {hint}
+        </p>
+      )}
+      <select id={id} value={value} onChange={(e) => onChange(e.target.value)} aria-describedby={hint ? `${id}-hint` : undefined} className={`mt-1 ${control}`}>
+        {options.map(([v, text]) => (
+          <option key={v} value={v}>
+            {text}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+function Check({ id, label, checked, onChange }: { id: string; label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <div className="mt-3 flex min-h-11 items-center gap-3">
+      <input id={id} type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="h-6 w-6" />
+      <label htmlFor={id}>{label}</label>
+    </div>
+  );
+}
+
+export function QuickForm({ form: f, errors: e, onChange: set, onSubmit, busy }: {
+  form: FormState;
+  errors: FieldErrors;
+  onChange: Patch;
+  onSubmit: () => void;
+  busy: boolean;
+}) {
+  const field = (key: keyof FieldErrors & keyof FormState, label: string, hint: string, suffix?: string) => (
+    <Field id={key} label={label} hint={hint} suffix={suffix} value={f[key] as string} error={e[key]} onChange={(v) => set({ [key]: v })} />
+  );
+  const een = f.dalMode === 'een';
+
+  return (
+    <form
+      method="dialog" // a click before hydration must not GET the household's numbers onto the server
+      noValidate
+      onSubmit={(ev) => {
+        ev.preventDefault();
+        onSubmit();
+      }}
+    >
+      <fieldset className="mt-6">
+        <legend className="text-xl font-bold">Je jaarafrekening</legend>
+        <p className="mt-1">
+          Je vindt deze getallen op je jaarafrekening van je energieleverancier. kWh (kilowattuur) is de eenheid waarin
+          stroom wordt gemeten.
+        </p>
+        {field('importNormal', een ? 'Stroom van het net' : 'Stroom van het net, normaal tarief', 'Hoeveel kWh je per jaar van het net haalt. Bijvoorbeeld 2500.', 'kWh')}
+        {!een && field('importDal', 'Stroom van het net, daltarief', 'Dal is het goedkopere tarief in de nacht en het weekend. Bijvoorbeeld 1500.', 'kWh')}
+        {field('exportKwh', 'Teruggeleverd', 'Terugleveren: de stroom van je panelen die je niet zelf gebruikt en naar het net gaat. Bijvoorbeeld 3000.', 'kWh')}
+        {field('kWp', 'Vermogen van je panelen', 'kWp (kilowattpiek) is hoeveel stroom je panelen maximaal maken. Bijvoorbeeld 4,5. Weet je dit niet? Laat het leeg en vul hieronder het aantal panelen in.', 'kWp')}
+        {f.kWp.trim() === '' && (
+          <>
+            {field('panels', 'Aantal panelen', 'Bijvoorbeeld 12.')}
+            {field('wpPerPanel', 'Vermogen per paneel', 'Staat op het paneel of op de factuur van de installateur. Bijvoorbeeld 400.', 'Wp')}
+          </>
+        )}
+        <Select
+          id="orientation"
+          label="Op welke kant liggen je panelen?"
+          value={f.orientation}
+          options={[['south', 'Zuid'], ['eastWest', 'Oost en west'], ['east', 'Oost'], ['west', 'West']]}
+          onChange={(v) => set({ orientation: v as FormState['orientation'] })}
+        />
+      </fieldset>
+
+      <fieldset className="mt-8">
+        <legend className="text-xl font-bold">Je contract</legend>
+        <Select
+          id="contractKind"
+          label="Wat voor contract heb je nu?"
+          hint="Bij een vast of variabel contract betaal je een vaste prijs per kWh. Bij een dynamisch contract verandert de prijs elk uur of kwartier."
+          value={f.contractKind}
+          options={[['vast', 'Vast of variabel'], ['dynamisch', 'Dynamisch']]}
+          onChange={(v) => set({ contractKind: v as FormState['contractKind'] })}
+        />
+        {f.contractKind === 'vast' && (
+          <>
+            {field('normalPerKwh', een ? 'Stroomprijs' : 'Stroomprijs, normaal tarief', 'In euro per kWh, inclusief belasting. Bijvoorbeeld 0,27.', '€/kWh')}
+            {!een && field('dalPerKwh', 'Stroomprijs, daltarief', 'In euro per kWh, inclusief belasting. Bijvoorbeeld 0,25.', '€/kWh')}
+            {field('feedInPerKwh', 'Terugleververgoeding', 'Wat je leverancier je betaalt per kWh die je teruglevert. Bijvoorbeeld 0,06.', '€/kWh')}
+            {field('fixedPerYear', 'Vaste leveringskosten', 'De vaste kosten van je leverancier per jaar, zonder netbeheerkosten. Bijvoorbeeld 90.', '€ per jaar')}
+          </>
+        )}
+        <Select
+          id="dalMode"
+          label="Wanneer geldt je daltarief?"
+          hint="Dat hangt af van je netbeheerder. Die staat op je jaarafrekening."
+          value={f.dalMode}
+          options={[...GRID_OPERATORS.map((o) => [o.id, o.name] as [string, string]), ['een', 'Eén tarief (geen daltarief)'], ['eigen', 'Eigen tijden']]}
+          onChange={(v) => set({ dalMode: v })}
+        />
+        {f.dalMode === 'eigen' && (
+          <>
+            {field('dalStart', 'Daltarief begint om', 'Een tijd per kwartier, bijvoorbeeld 23:00.')}
+            {field('dalEnd', 'Daltarief stopt om', 'Een tijd per kwartier, bijvoorbeeld 07:00.')}
+            <Check id="dalWeekends" label="Ook het hele weekend daltarief" checked={f.dalWeekends} onChange={(v) => set({ dalWeekends: v })} />
+            <Check id="dalHolidays" label="Ook op feestdagen daltarief" checked={f.dalHolidays} onChange={(v) => set({ dalHolidays: v })} />
+          </>
+        )}
+      </fieldset>
+
+      <fieldset className="mt-8">
+        <legend className="text-xl font-bold">Wat kun je verschuiven?</legend>
+        <p className="mt-1">Apparaten die je ook kunt aanzetten als de zon schijnt.</p>
+        {field('washesPerWeek', 'Wasbeurten per week', 'Bijvoorbeeld 3.')}
+        {field('dishPerWeek', 'Vaatwasbeurten per week', 'Bijvoorbeeld 5.')}
+        <Check id="dishwasherDaytime" label="De vaatwasser kan ook overdag draaien" checked={f.dishwasherDaytime} onChange={(v) => set({ dishwasherDaytime: v })} />
+        {field('evKwhPerWeek', 'Elektrische auto: laden per week', 'Hoeveel kWh je auto thuis laadt. Geen elektrische auto? Vul 0 in.', 'kWh')}
+        <Check id="evHomeDaytime" label="De auto staat overdag vaak thuis" checked={f.evHomeDaytime} onChange={(v) => set({ evHomeDaytime: v })} />
+      </fieldset>
+
+      <button type="submit" disabled={busy} className="mt-8 min-h-11 rounded bg-accent px-5 py-3 font-semibold text-on-accent">
+        Bereken
+      </button>
+    </form>
+  );
+}
