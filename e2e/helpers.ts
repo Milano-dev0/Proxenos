@@ -8,6 +8,9 @@ export async function sentPolicy(request: APIRequestContext, path: string): Prom
   return /http-equiv="content-security-policy" content="([^"]+)"/.exec(html)![1].split(';').map((d) => d.trim()).filter(Boolean);
 }
 
+/** Every page without scripts. */
+export const TEXT_PAGES = ['/', '/open'];
+
 /** Open /bereken and wait until React has hydrated the island: typing earlier is reset by hydration. */
 export async function open(page: Page) {
   await page.goto('/bereken');

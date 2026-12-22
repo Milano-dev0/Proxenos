@@ -3,6 +3,7 @@ import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { filesMissingSpdx } from '../scripts/check-spdx';
+import { liveDomainProblems } from '../src/config/business';
 import { CSP_DIRECTIVES } from '../src/config/csp';
 
 describe('repo hygiene', () => {
@@ -58,5 +59,6 @@ describe('Cloudflare Workers', () => {
     expect(config).toMatchObject({ name: 'proxenos', assets: { directory: './dist', not_found_handling: '404-page' } });
     expect(config, 'preview builds fail without this block, even when it is empty').toHaveProperty('previews');
     expect(config).not.toHaveProperty('main');
+    expect(liveDomainProblems(config), 'fill these in in src/config/business.ts before connecting a domain').toEqual([]);
   });
 });

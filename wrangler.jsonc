@@ -1,4 +1,5 @@
 // Cloudflare Workers serves the built files. There is no "main": no server code ever runs.
+// Adding "routes" puts the site on a real domain; a test blocks that until src/config/business.ts is filled in.
 {
   "name": "proxenos",
   "compatibility_date": "2026-12-22",

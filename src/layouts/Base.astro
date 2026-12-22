@@ -35,6 +35,7 @@ const show = (v: string) => (isPlaceholder(v) ? '(nog in te vullen)' : v);
         <ul class="flex flex-wrap gap-x-4">
           <li><a href="/" class="inline-block py-3">Home</a></li>
           <li><a href="/bereken" class="inline-block py-3">Bereken</a></li>
+          <li><a href="/contract" class="inline-block py-3">Check je contract</a></li>
           <li><a href="/open" class="inline-block py-3">Hoe wij werken</a></li>
         </ul>
       </nav>
@@ -48,11 +49,20 @@ const show = (v: string) => (isPlaceholder(v) ? '(nog in te vullen)' : v);
         <dl class="grid grid-cols-[auto_1fr] gap-x-4">
           <dt>Naam</dt><dd>{show(BUSINESS.name)}</dd>
           <dt>Adres</dt><dd>{show(BUSINESS.address)}</dd>
-          <dt>E-mail</dt><dd>{show(BUSINESS.email)}</dd>
-          <dt>Telefoon</dt><dd>{show(BUSINESS.phone)}</dd>
+          <dt>E-mail</dt><dd>{isPlaceholder(BUSINESS.email) ? show(BUSINESS.email) : <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a>}</dd>
+          <dt>Telefoon</dt><dd>{isPlaceholder(BUSINESS.phone) ? show(BUSINESS.phone) : <a href={`tel:${BUSINESS.phone.replace(/[^+\d]/g, '')}`}>{BUSINESS.phone}</a>}</dd>
           <dt>KvK-nummer</dt><dd>{show(BUSINESS.kvk)}</dd>
           <dt>Btw-id</dt><dd>{show(BUSINESS.vatId)}</dd>
         </dl>
+        <nav aria-label="Over deze site" class="mt-4">
+          <ul class="flex flex-wrap gap-x-4">
+            <li><a href="/contract" class="inline-block py-3">Check je contract</a></li>
+            <li><a href="/privacy" class="inline-block py-3">Privacy</a></li>
+            <li><a href="/disclaimer" class="inline-block py-3">Disclaimer</a></li>
+            <li><a href="/toegankelijkheid" class="inline-block py-3">Toegankelijkheid</a></li>
+            <li><a href="/contact" class="inline-block py-3">Contact</a></li>
+          </ul>
+        </nav>
         <p class="mt-4">
           De broncode is openbaar: <a href="https://github.com/Milano-dev0/Proxenos">Proxenos op GitHub</a>.
           {
