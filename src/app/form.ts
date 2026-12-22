@@ -44,9 +44,9 @@ export function parseDecimal(s: string): number | null {
   const t = s.replace(/[€\s ]/g, '');
   let n: string;
   if (/^-?\d+$/.test(t)) n = t;
-  else if (/^-?\d{1,3}(\.\d{3})+,\d+$/.test(t)) n = t.replaceAll('.', '').replace(',', '.');
+  else if (/^-?\d{1,3}(\.\d{3})+,\d+$/.test(t)) n = t.replace(/\./g, '').replace(',', '.');
   else if (/^-?\d+,\d+$/.test(t)) n = t.replace(',', '.');
-  else if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(t)) n = t.replaceAll('.', ''); // '3.500' is three thousand five hundred
+  else if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(t)) n = t.replace(/\./g, ''); // '3.500' is three thousand five hundred
   else if (/^-?\d+\.\d+$/.test(t)) n = t;
   else return null;
   return Number(n);

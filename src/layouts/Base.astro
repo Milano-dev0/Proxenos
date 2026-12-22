@@ -29,14 +29,15 @@ const commit = process.env.WORKERS_CI_COMMIT_SHA; // set by Cloudflare's build o
         </p>
       )
     }
-    <header class="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-2 px-4 py-4">
-      <a href="/" class="text-xl font-bold no-underline">Proxenos</a>
-      <nav aria-label="Hoofdmenu">
-        <ul class="flex flex-wrap gap-x-4">
-          <li><a href="/" class="inline-block min-w-11 py-3">Home</a></li>
-          <li><a href="/bereken" class="inline-block py-3">Bereken</a></li>
-          <li><a href="/contract" class="inline-block py-3">Check je contract</a></li>
-          <li><a href="/open" class="inline-block py-3">Hoe wij werken</a></li>
+    {/* margins, not gap: Safari before 14.1 ignores gap in a flex row */}
+    <header class="mx-auto flex max-w-3xl flex-wrap items-center justify-between px-4 py-3">
+      <a href="/" class="my-1 mr-2 text-xl font-bold">Proxenos</a>
+      <nav aria-label="Hoofdmenu" class="my-1">
+        <ul class="-mr-4 flex flex-wrap">
+          <li class="mr-4"><a href="/" class="inline-block min-w-11 py-3">Home</a></li>
+          <li class="mr-4"><a href="/bereken" class="inline-block py-3">Bereken</a></li>
+          <li class="mr-4"><a href="/contract" class="inline-block py-3">Check je contract</a></li>
+          <li class="mr-4"><a href="/open" class="inline-block py-3">Hoe wij werken</a></li>
         </ul>
       </nav>
     </header>
@@ -48,12 +49,12 @@ const commit = process.env.WORKERS_CI_COMMIT_SHA; // set by Cloudflare's build o
         <h2 class="text-base font-semibold">Bedrijfsgegevens</h2>
         <BusinessFacts />
         <nav aria-label="Over deze site" class="mt-4">
-          <ul class="flex flex-wrap gap-x-4">
-            <li><a href="/contract" class="inline-block py-3">Check je contract</a></li>
-            <li><a href="/privacy" class="inline-block py-3">Privacy</a></li>
-            <li><a href="/disclaimer" class="inline-block py-3">Disclaimer</a></li>
-            <li><a href="/toegankelijkheid" class="inline-block py-3">Toegankelijkheid</a></li>
-            <li><a href="/contact" class="inline-block py-3">Contact</a></li>
+          <ul class="-mr-4 flex flex-wrap">
+            <li class="mr-4"><a href="/contract" class="inline-block py-3">Check je contract</a></li>
+            <li class="mr-4"><a href="/privacy" class="inline-block py-3">Privacy</a></li>
+            <li class="mr-4"><a href="/disclaimer" class="inline-block py-3">Disclaimer</a></li>
+            <li class="mr-4"><a href="/toegankelijkheid" class="inline-block py-3">Toegankelijkheid</a></li>
+            <li class="mr-4"><a href="/contact" class="inline-block py-3">Contact</a></li>
           </ul>
         </nav>
         <p class="mt-4">

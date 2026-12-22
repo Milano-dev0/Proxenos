@@ -87,8 +87,9 @@ for (const [name, go] of Object.entries(states)) {
         test.skip(test.info().project.name !== 'chromium', SAME);
         await page.emulateMedia({ colorScheme });
         await go(page);
-        const { violations } = await new AxeBuilder({ page }).withRules(['color-contrast-enhanced']).analyze();
-        expect(violations.flatMap((v) => v.nodes.map((n) => `${n.target.join(' ')}: ${n.any[0]?.message}`))).toEqual([]);
+        const { violations, incomplete } = await new AxeBuilder({ page }).withRules(['color-contrast', 'color-contrast-enhanced']).analyze();
+        // incomplete: axe files text in exactly the colour of its background there, not under violations
+        expect([...violations, ...incomplete].flatMap((v) => v.nodes.map((n) => `${n.target.join(' ')}: ${n.any[0]?.message}`))).toEqual([]);
       });
     }
 

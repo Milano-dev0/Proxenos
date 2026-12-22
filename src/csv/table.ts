@@ -98,6 +98,6 @@ export function decimalComma(cells: string[]): boolean {
 
 /** NaN for an empty cell, 'null' or text. */
 export function toNumber(cell: string, comma: boolean): number {
-  const t = comma ? cell.replaceAll('.', '').replace(',', '.') : cell.replaceAll(',', '');
+  const t = comma ? cell.replace(/\./g, '').replace(',', '.') : cell.replace(/,/g, '');
   return /^\s*-?\d+(\.\d+)?(e-?\d+)?\s*$/i.test(t) ? Number(t) : NaN;
 }

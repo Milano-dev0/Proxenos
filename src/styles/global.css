@@ -1,5 +1,9 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
-@import "tailwindcss";
+/* Without layer(): Safari before 15.4 skips every rule inside @layer. inline: values instead of var(), so the build can
+   write padding-inline as padding-left and -right for Safari before 14.1. */
+@import "tailwindcss/theme.css" theme(inline);
+@import "tailwindcss/preflight.css";
+@import "tailwindcss/utilities.css";
 
 /*
  * Colours: every text/background pair is at least 7:1 (WCAG AAA body text), checked 2026-12-08.
@@ -41,6 +45,14 @@
     --banner: #3a3000;
     --error: #ffb3b3;
   }
+}
+
+/* Tailwind sets this default in a layer that older browsers skip; without it borders disappear */
+*,
+::before,
+::after,
+::backdrop {
+  --tw-border-style: solid;
 }
 
 html {

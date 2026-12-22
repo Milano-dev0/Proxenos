@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Page budgets on the built site: text pages 0 JS and under 50 KB (HTML + CSS);
-// /bereken at most 100 KB gzipped JavaScript on first load. Run after `npm run build`.
+// /bereken at most 100 KB gzipped JavaScript on first load; no syntax that Safari 13 can't read. Run after `npm run build`.
 // Run: npm run check:budget
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { firstLoadScripts, gzipBytes, textPageProblems } from './lib/budget';
+import { modernSyntax } from './lib/old-browsers';
 
 const DIST = 'dist';
 const CALC_PAGE = 'bereken/index.html';
@@ -32,6 +33,13 @@ if (existsSync(join(DIST, CALC_PAGE))) {
   if (gz > CALC_MAX) failed = true;
 } else {
   console.log(`${CALC_PAGE}: not built yet — first-load JS not checked`);
+}
+
+for (const file of readdirSync(join(DIST, '_astro'))) {
+  const found = modernSyntax(file, read(`_astro/${file}`));
+  if (!found.length) continue;
+  console.log(`${file}: older browsers can't read ${found.join(', ')}`);
+  failed = true;
 }
 
 if (failed) process.exit(1);
