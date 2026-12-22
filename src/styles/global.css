@@ -48,6 +48,9 @@ html {
   color: var(--ink);
   font-family: var(--font-sans);
   line-height: 1.6;
+  /* a long Dutch word in large text on a phone breaks instead of making the page wider */
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 a {

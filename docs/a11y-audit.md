@@ -84,3 +84,4 @@ Regel 4.1.1 bestaat niet meer in WCAG 2.2.
 1. Na het draaien van een telefoon werd de pagina breder dan het scherm, omdat de grafiek zijn oude breedte hield.
 2. Een schermlezer las de eenheid (kWh, €) achter een veld niet voor.
 3. Sommige links, vinkjes en keuzerondjes waren lager dan 44 px.
+4. Met extra grote tekst werd de pagina op een telefoon breder dan het scherm, door lange woorden, eenheden en de tabel per uur.

@@ -30,7 +30,7 @@ export function Field({
       <p id={`${id}-hint`} className="text-muted">
         {hint}
       </p>
-      <div className="mt-1 flex items-center gap-2">
+      <div className="mt-1 flex flex-wrap items-center gap-2">
         <input
           id={id}
           name={id}

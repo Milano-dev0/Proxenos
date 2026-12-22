@@ -56,7 +56,7 @@ for (const [name, go] of Object.entries(states)) {
       await large.evaluate((s) => (s as HTMLStyleElement).remove());
       await page.setViewportSize({ width: 320, height: 640 }); // also what happens when a phone is turned
       await expect.poll(() => sideways(page), '320 px').toBeLessThanOrEqual(0);
-      expect(await cutOff(page), '320 px').toEqual([]);
+      await expect.poll(() => cutOff(page), '320 px').toEqual([]);
     });
 
     test('buttons, fields and links on their own are at least 44 by 44 px (2.5.5, 2.5.8)', async ({ page }) => {
