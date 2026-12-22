@@ -87,6 +87,20 @@ a {
   top: 0.5rem;
 }
 
+/* "Doet de rekentool niets?" on /bereken: takes no room until 8 seconds have passed. React removes it when it starts. */
+.start-hint {
+  max-height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  animation: start-hint 0s 8s forwards !important; /* not motion, so reduced motion keeps it */
+}
+@keyframes start-hint {
+  to {
+    max-height: none;
+    visibility: visible;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

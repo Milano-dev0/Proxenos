@@ -117,6 +117,15 @@ export default function Calculator() {
   const listed = byFormOrder(shown);
   return (
     <div data-ready={ready || undefined}>
+      {!ready && (
+        // In the page's HTML, and shown by CSS after some seconds: it has to work when no script does.
+        <div className="start-hint">
+          <p className="mt-4 rounded border-2 border-current p-4">
+            Doet de rekentool niets? Ververs de pagina. Helpt dat niet, dan is je browser misschien te oud. Werk je browser bij
+            of probeer een ander apparaat. Alle andere pagina's werken wel.
+          </p>
+        </div>
+      )}
       <p role="status" className="mt-4 font-semibold">
         {filled}
       </p>
