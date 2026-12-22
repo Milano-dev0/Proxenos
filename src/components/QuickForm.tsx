@@ -1,41 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The quick-estimate form. All texts are concept (B1) — laten controleren.
 import type { FieldErrors, FormState } from '../app/form';
+import type { Upload as MeterFile } from '../app/upload';
 import { GRID_OPERATORS } from '../config/tariffs-2027';
 import { Field } from './Field';
+import { Select } from './Select';
+import { Upload } from './Upload';
 
 type Patch = (p: Partial<FormState>) => void;
-
-const control = 'min-h-11 rounded border-2 border-current bg-page px-3 py-2';
-
-function Select({ id, label, hint, value, options, onChange }: {
-  id: string;
-  label: string;
-  hint?: string;
-  value: string;
-  options: [string, string][];
-  onChange: (v: string) => void;
-}) {
-  return (
-    <div className="mt-4">
-      <label htmlFor={id} className="block font-semibold">
-        {label}
-      </label>
-      {hint && (
-        <p id={`${id}-hint`} className="text-muted">
-          {hint}
-        </p>
-      )}
-      <select id={id} value={value} onChange={(e) => onChange(e.target.value)} aria-describedby={hint ? `${id}-hint` : undefined} className={`mt-1 ${control}`}>
-        {options.map(([v, text]) => (
-          <option key={v} value={v}>
-            {text}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
-}
 
 function Check({ id, label, checked, onChange }: { id: string; label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
@@ -46,10 +18,17 @@ function Check({ id, label, checked, onChange }: { id: string; label: string; ch
   );
 }
 
-export function QuickForm({ form: f, errors: e, onChange: set, onSubmit, busy }: {
+const SOURCES: [FormState['source'], string][] = [
+  ['jaarafrekening', 'Mijn jaarafrekening (snel)'],
+  ['bestand', 'Bestand van mijn slimme meter (nauwkeuriger)'],
+];
+
+export function QuickForm({ form: f, errors: e, onChange: set, upload, onUpload, onSubmit, busy }: {
   form: FormState;
   errors: FieldErrors;
   onChange: Patch;
+  upload: MeterFile | null;
+  onUpload: (u: MeterFile | null) => void;
   onSubmit: () => void;
   busy: boolean;
 }) {
@@ -57,6 +36,7 @@ export function QuickForm({ form: f, errors: e, onChange: set, onSubmit, busy }:
     <Field id={key} label={label} hint={hint} suffix={suffix} value={f[key] as string} error={e[key]} onChange={(v) => set({ [key]: v })} />
   );
   const een = f.dalMode === 'een';
+  const file = f.source === 'bestand';
 
   return (
     <form
@@ -68,14 +48,30 @@ export function QuickForm({ form: f, errors: e, onChange: set, onSubmit, busy }:
       }}
     >
       <fieldset className="mt-6">
-        <legend className="text-xl font-bold">Je jaarafrekening</legend>
-        <p className="mt-1">
-          Je vindt deze getallen op je jaarafrekening van je energieleverancier. kWh (kilowattuur) is de eenheid waarin
-          stroom wordt gemeten.
-        </p>
-        {field('importNormal', een ? 'Stroom van het net' : 'Stroom van het net, normaal tarief', 'Hoeveel kWh je per jaar van het net haalt. Bijvoorbeeld 2500.', 'kWh')}
-        {!een && field('importDal', 'Stroom van het net, daltarief', 'Dal is het goedkopere tarief in de nacht en het weekend. Bijvoorbeeld 1500.', 'kWh')}
-        {field('exportKwh', 'Teruggeleverd', 'Terugleveren: de stroom van je panelen die je niet zelf gebruikt en naar het net gaat. Bijvoorbeeld 3000.', 'kWh')}
+        <legend className="text-xl font-bold">Hoe wil je je stroomverbruik invullen?</legend>
+        {SOURCES.map(([value, label]) => (
+          <div key={value} className="mt-3 flex min-h-11 items-center gap-3">
+            <input id={`source-${value}`} type="radio" name="source" checked={f.source === value} onChange={() => set({ source: value })} className="h-6 w-6 shrink-0" />
+            <label htmlFor={`source-${value}`}>{label}</label>
+          </div>
+        ))}
+      </fieldset>
+
+      <fieldset className="mt-8">
+        <legend className="text-xl font-bold">{file ? 'Je slimme meter en je panelen' : 'Je jaarafrekening'}</legend>
+        {file ? (
+          <Upload upload={upload} error={e.csvFile} onUpload={onUpload} />
+        ) : (
+          <>
+            <p className="mt-1">
+              Je vindt deze getallen op je jaarafrekening van je energieleverancier. kWh (kilowattuur) is de eenheid waarin
+              stroom wordt gemeten.
+            </p>
+            {field('importNormal', een ? 'Stroom van het net' : 'Stroom van het net, normaal tarief', 'Hoeveel kWh je per jaar van het net haalt. Bijvoorbeeld 2500.', 'kWh')}
+            {!een && field('importDal', 'Stroom van het net, daltarief', 'Dal is het goedkopere tarief in de nacht en het weekend. Bijvoorbeeld 1500.', 'kWh')}
+            {field('exportKwh', 'Teruggeleverd', 'Terugleveren: de stroom van je panelen die je niet zelf gebruikt en naar het net gaat. Bijvoorbeeld 3000.', 'kWh')}
+          </>
+        )}
         {field('kWp', 'Vermogen van je panelen', 'kWp (kilowattpiek) is hoeveel stroom je panelen maximaal maken. Bijvoorbeeld 4,5. Weet je dit niet? Laat het leeg en vul hieronder het aantal panelen in.', 'kWp')}
         {f.kWp.trim() === '' && (
           <>

@@ -5,7 +5,7 @@ import { defaultForm } from '../../src/app/form';
 import { QuickForm } from '../../src/components/QuickForm';
 
 describe('QuickForm before the island has loaded', () => {
-  const html = renderToStaticMarkup(<QuickForm form={defaultForm()} errors={{}} onChange={() => {}} onSubmit={() => {}} busy={false} />);
+  const html = renderToStaticMarkup(<QuickForm form={defaultForm()} errors={{}} onChange={() => {}} upload={null} onUpload={() => {}} onSubmit={() => {}} busy={false} />);
 
   it('a native submit goes nowhere, so the numbers never reach a server log', () => {
     expect(html).toMatch(/<form[^>]*method="dialog"/);
