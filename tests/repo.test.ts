@@ -27,6 +27,7 @@ describe('Cloudflare Workers', () => {
   it('serves the built files without any server code', () => {
     const config = JSON.parse(readFileSync('wrangler.jsonc', 'utf8').replace(/^\s*\/\/.*$/gm, '')) as Record<string, unknown>;
     expect(config).toMatchObject({ name: 'proxenos', assets: { directory: './dist' } });
+    expect(config, 'preview builds fail without this block, even when it is empty').toHaveProperty('previews');
     expect(config).not.toHaveProperty('main');
   });
 });

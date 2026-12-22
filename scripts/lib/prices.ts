@@ -124,7 +124,12 @@ export function checkPrices(f: PriceFile, previous?: PriceFile): string[] {
   const average = f.centsPerMwh.reduce((a, b) => a + b, 0) / f.centsPerMwh.length / 100;
   if (!(average >= 10 && average <= 500)) problems.push(`implausible average: ${average.toFixed(2)} EUR/MWh`);
   const changed = previous ? changedSlots(f, previous) : 0;
-  if (changed > MAX_CHANGED) problems.push(`${changed} quarter-hours differ from the previous file on the same dates`);
+  if (changed > MAX_CHANGED) {
+    problems.push(
+      `${changed} quarter-hours differ from the previous file on the same dates; ` +
+        'if the source really corrected them, delete the old file and run again',
+    );
+  }
   if (f.filledDays.length > 3) problems.push(`too many filled days: ${f.filledDays.join(', ')}`);
   return problems;
 }

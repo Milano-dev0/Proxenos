@@ -14,7 +14,7 @@ export type DayShapes = [number[], number[], number[]];
 
 const rowsOf = (csv: string) => csv.replace(/^\uFEFF/, '').trim().split(/\r?\n/).map((l) => l.split(';'));
 
-/** Columns in the demand file of the homes without solar panels or an EV that heat with gas. */
+/** Columns in the demand file of the homes listed as without solar panels or an EV, on gas (about 10 do feed in a little). */
 export function homeColumns(characteristicsCsv: string, demandHeader: string): number[] {
   const [names, ...homes] = rowsOf(characteristicsCsv);
   const [header] = rowsOf(demandHeader);

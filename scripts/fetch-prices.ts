@@ -10,7 +10,7 @@ const fetchedOn = today.toISOString().slice(0, 10);
 const dayBefore = (iso: string) => new Date(Date.parse(iso) - 86_400_000).toISOString().slice(0, 10);
 
 const pathOf = (n: number) => `public/data/prices-p${n}.json`;
-const previous = existsSync(pathOf(0)) ? (JSON.parse(readFileSync(pathOf(0), 'utf8')) as PriceFile) : undefined;
+const previous = (n: number) => (existsSync(pathOf(n)) ? (JSON.parse(readFileSync(pathOf(n), 'utf8')) as PriceFile) : undefined);
 const files: PriceFile[] = [];
 const periods = periodsFor(today);
 for (const [n, p] of periods.entries()) {
@@ -28,7 +28,7 @@ for (const [n, p] of periods.entries()) {
   const { points, filledDays } = fillGaps(toQuarters(secs, keep.map(([, v]) => v)));
   const file = toPriceFile(points, { ...p, fetchedOn, resolution, filledDays });
 
-  const problems = checkPrices(file, n === 0 ? previous : undefined);
+  const problems = checkPrices(file, previous(n));
   if (problems.length) {
     console.error(`prices-p${n}: ${problems.join('; ')}`);
     process.exit(1);

@@ -169,7 +169,8 @@ describe('notes and dates', () => {
   it('says when a meter file was used, and that one reading per day is less accurate', () => {
     expect(notesText({ pvScaled: false, measured: 'quarter', usedEdits: [] })).toEqual(['Berekend met de gegevens uit je eigen bestand.']);
     expect(notesText({ pvScaled: false, measured: 'day', usedEdits: [] })).toEqual([
-      'Berekend met je eigen bestand. Daarin staat één stand per dag. De uitkomst is daardoor minder nauwkeurig dan met een bestand per kwartier.',
+      'Berekend met je eigen bestand. Daarin staat één stand per dag. De uitkomst is daardoor minder nauwkeurig dan met een bestand per kwartier. ' +
+        'Hoe je verbruik over de dag is verdeeld, schatten we met het dagritme van 194 huishoudens (juli tot en met oktober 2020).',
     ]);
   });
 

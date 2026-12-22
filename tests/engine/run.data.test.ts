@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FIXED_DEFAULT } from '../../src/config/tariffs-2027';
-import { toRunData } from '../../src/app/data';
+import { pricesThroughOf, toRunData } from '../../src/app/data';
 import { run, type RunData, type RunInput } from '../../src/engine/run';
 import { SPEED_LIMIT_MS } from './households';
 
@@ -32,7 +32,7 @@ describe('run on real data', () => {
   it('gives every card finite numbers and the price date', () => {
     const r = run(reference, load());
     for (const c of r.cards) for (const v of [c.pess, c.expected, c.opt]) expect(Number.isFinite(v), c.id).toBe(true);
-    expect(r.pricesThrough).toBe('2026-11');
+    expect(r.pricesThrough).toBe(pricesThroughOf(read(files[0]).to)); // moves along with every price refresh
     expect(r.pvScaled).toBe(false); // 4.5 kWp south can make 3,200 kWh of feed-in: the user's figures stand
   });
 

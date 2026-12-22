@@ -105,7 +105,8 @@ export function notesText({ pvScaled, measured, usedEdits }: Pick<RunOutput, 'pv
   if (measured === 'day') {
     notes.push(
       'Berekend met je eigen bestand. Daarin staat één stand per dag. ' +
-        'De uitkomst is daardoor minder nauwkeurig dan met een bestand per kwartier.',
+        'De uitkomst is daardoor minder nauwkeurig dan met een bestand per kwartier. ' +
+        'Hoe je verbruik over de dag is verdeeld, schatten we met het dagritme van 194 huishoudens (juli tot en met oktober 2020).',
     );
   }
   if (pvScaled) {

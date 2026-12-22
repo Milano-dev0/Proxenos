@@ -160,7 +160,7 @@ describe('checkPrices', () => {
       expect(checkPrices(f, old)).toEqual([]);
     });
     it('rejects prices that moved by an hour, also when only one month overlaps', () => {
-      expect(checkPrices(file('2026-01-01', '2027-01-01', 4), old).join()).toMatch(/differ/);
+      expect(checkPrices(file('2026-01-01', '2027-01-01', 4), old).join()).toMatch(/differ.*delete the old file/);
       expect(checkPrices(file('2026-11-01', '2027-11-01', 4), old).join()).toMatch(/differ/);
     });
   });
