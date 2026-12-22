@@ -1,51 +1,52 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Build public/data/load-profile.json from Het Normo's 2027 standard profiles (column E1A_AZI_A).
-// No reuse licence is stated, so the output is gitignored and built here, locally and in CI.
+// Build public/data/load-profile.json: the average day of 194 Dutch homes (4TU.ResearchData, CC0),
+// scaled to the use per month that CBS publishes (CC BY 4.0). The homes' own data stays in .cache/.
 // Run: npm run data:profile
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { strFromU8, unzipSync } from 'fflate';
-import { dalFor } from '../src/engine/run';
-import { SLOTS, toLocalGrid } from '../src/engine/time';
-import { parseFlagCsv, parseProfileCsv, toFractions } from './lib/load-profile';
+import { CBS_MONTHLY_KWH, checkProfile, dayShapes, homeColumns, toFractions } from './lib/load-profile';
 
-const URL_ZIP = 'https://energiedatawijzer.nl/app/uploads/Documenten/Profielen/Profielen/Profielen-elektriciteit-2027-v1.00-readme-v1.01.zip';
-const CACHE = '.cache/profiles-2027.zip';
-const CSV = 'Standaardprofielen elektriciteit 2027 versie 1.00.csv';
-const COLUMN = 'E1A_AZI_A';
+// https://data.4tu.nl/datasets/ae26f394-bdd7-4610-b229-a6cae0013456
+const DATASET = 'https://data.4tu.nl/file/ae26f394-bdd7-4610-b229-a6cae0013456';
+const FILES = {
+  'Characteristics.csv': ['2fa66ad1-f78c-4d70-aeaa-b9aba0b7cde1', 'b6719e53674f0173e84ef09549b5c7d3501912d479323f725fd2ac00376ff1dc'],
+  'Demand_kW.csv': ['68937241-5c68-4512-b4c5-e97bd60ae4b5', 'dceed123c268ac94df787696b8b6cc359fccf8491369afbfbf40f2ca8534d289'],
+} as const;
 
-if (!existsSync(CACHE)) {
-  const res = await fetch(URL_ZIP);
-  if (!res.ok) throw new Error(`${URL_ZIP}: HTTP ${res.status}`);
-  mkdirSync('.cache', { recursive: true });
-  writeFileSync(CACHE, new Uint8Array(await res.arrayBuffer()));
+async function text(name: keyof typeof FILES): Promise<string> {
+  const [id, sha256] = FILES[name];
+  const path = `.cache/${name}`;
+  if (!existsSync(path)) {
+    const res = await fetch(`${DATASET}/${id}`);
+    if (!res.ok) throw new Error(`${DATASET}/${id}: HTTP ${res.status}`);
+    mkdirSync('.cache', { recursive: true });
+    writeFileSync(path, new Uint8Array(await res.arrayBuffer()));
+  }
+  const bytes = readFileSync(path);
+  const got = createHash('sha256').update(bytes).digest('hex');
+  if (got !== sha256) throw new Error(`${path} is not the file we checked (SHA-256 ${got}); delete it to download it again`);
+  return bytes.toString('utf8');
 }
-const files = unzipSync(readFileSync(CACHE));
-const text = (name: string) => {
-  if (!files[name]) throw new Error(`${name} not in ${CACHE}`);
-  return strFromU8(files[name]);
-};
 
-// Self-check: the night-dal calendar run() bills with (23:00-07:00, weekends, holidays) must match Het Normo's own.
-const ours = dalFor('nacht');
-const theirs = toLocalGrid(parseFlagCsv(text('2027_Night.csv'), 2027), 15, 'repeat').values; // 0 = dal
-let differ = 0;
-for (let i = 0; i < SLOTS; i++) if (ours[i] !== 1 - theirs[i]) differ++;
-if (differ > 40) {
-  console.error(`dal calendar differs from Het Normo 2027_Night.csv in ${differ} quarter-hours`);
+const demand = await text('Demand_kW.csv');
+const columns = homeColumns(await text('Characteristics.csv'), demand.slice(0, demand.indexOf('\n')));
+const fractionsE9 = toFractions(dayShapes(demand, columns), CBS_MONTHLY_KWH);
+const problems = checkProfile(fractionsE9, CBS_MONTHLY_KWH);
+if (problems.length) {
+  console.error(`load-profile: ${problems.join('; ')}`);
   process.exit(1);
 }
 
-const fractionsE9 = toFractions(parseProfileCsv(text(CSV), COLUMN));
 mkdirSync('public/data', { recursive: true });
 writeFileSync(
   'public/data/load-profile.json',
   JSON.stringify({
-    source: 'Het Normo, Standaardprofielen elektriciteit 2027 v1.00',
-    license: 'onbekend — toestemming aangevraagd',
-    credit: 'Standaardprofiel E1A 2027, Het Normo (Energiedatawijzer)',
+    source: '4TU.ResearchData (Van Rossum, 2021) + CBS (2025)',
+    license: 'CC0 (4TU.ResearchData) + CC BY 4.0 (CBS)',
+    credit: 'Dagritme: R.M.W. van Rossum, TU Delft / 4TU.ResearchData (CC0). Maandverbruik: CBS (CC BY 4.0). Bewerkt door Proxenos.',
     fetchedOn: new Date().toISOString().slice(0, 10),
-    column: COLUMN,
+    homes: columns.length,
     fractionsE9,
   }),
 );
-console.log(`load-profile: ${COLUMN}, dal calendar differs in ${differ} quarter-hours`);
+console.log(`load-profile: ${columns.length} homes`);

@@ -54,7 +54,7 @@ export interface RunOutput extends ReturnType<typeof evaluate> {
 // shortcut: a meter file gets its own weekends but the 2027 holidays; add its year's holidays if those few days matter
 const WEEKDAYS_2027 = weekdaysOf('2027-01-01');
 
-/** The off-peak mask run() bills with; the load-profile build checks it against Het Normo's own calendar. */
+/** The off-peak mask run() bills with. */
 export function dalFor(dal: RunInput['dal'], weekdays = WEEKDAYS_2027): Uint8Array {
   if (dal === 'een') return new Uint8Array(SLOTS);
   const w: DalWindow = typeof dal === 'string' ? { ...DAL_PRESETS[dal], holidays: HOLIDAY_DAYS } : dal;

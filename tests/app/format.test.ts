@@ -148,12 +148,20 @@ describe('bestCard', () => {
 });
 
 describe('notes and dates', () => {
+  const average =
+    'We rekenen met het dagritme van 194 huishoudens (juli tot en met oktober 2020) en het gemiddelde verbruik per maand van het CBS (2023). Jouw ritme kan anders zijn.';
+
+  it('says what the average household is based on, unless you use your own file', () => {
+    expect(notesText({ pvScaled: false, measured: null, usedEdits: [] })).toEqual([average]);
+  });
+
   it('explains scaled-up panels', () => {
     expect(notesText({ pvScaled: true, measured: null, usedEdits: [] }).join(' ')).toContain('meer zonnepanelen');
   });
 
   it('lists the user’s own values', () => {
     expect(notesText({ pvScaled: false, measured: null, usedEdits: ['feedInCost', 'roundTrip'] })).toEqual([
+      average,
       'Met jouw eigen waarde voor: terugleverkosten en rendement van de batterij.',
     ]);
   });

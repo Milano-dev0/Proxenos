@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // run() on the real data files (prices, solar, the built household profile).
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FIXED_DEFAULT } from '../../src/config/tariffs-2027';
 import { toRunData } from '../../src/app/data';
@@ -10,7 +10,7 @@ import { SPEED_LIMIT_MS } from './households';
 const files = ['prices-p0', 'prices-p1', 'prices-p2', 'solar', 'load-profile'].map((f) => `public/data/${f}.json`);
 const read = (f: string) => JSON.parse(readFileSync(f, 'utf8'));
 
-describe.skipIf(!files.every(existsSync))('run on real data', () => {
+describe('run on real data', () => {
   const load = (): RunData => {
     const [p0, p1, p2, solar, profile] = files.map(read);
     return toRunData({ prices: [p0, p1, p2], solar, profile });

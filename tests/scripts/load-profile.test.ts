@@ -1,55 +1,90 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
-import { parseProfileCsv, toFractions } from '../../scripts/lib/load-profile';
-import { SLOTS } from '../../src/engine/time';
+import { CBS_MONTHLY_KWH, checkProfile, dayShapes, homeColumns, toFractions } from '../../scripts/lib/load-profile';
+import { SLOTS, slotIndex } from '../../src/engine/time';
 
 const Q = 900_000;
-const pad = (n: number) => String(n).padStart(2, '0');
-/** CET label (UTC+1 all year), as the Het Normo file writes it. */
-const cet = (utcMs: number) => {
-  const d = new Date(utcMs + 3_600_000);
-  return `${pad(d.getUTCDate())}-${pad(d.getUTCMonth() + 1)}-${d.getUTCFullYear()} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
-};
+const characteristics = [
+  '\uFEFFID;Housing Type;PV;EV;Heating;AC;Cooking',
+  'ID-1;Townhouse;No;No;Gas;No;Gas',
+  'ID-2;Townhouse;Yes;No;Gas;No;Gas',
+  'ID-3;Townhouse;No;Yes;Gas;No;Gas',
+  'ID-4;Townhouse;No;No;All-electric;No;Electric',
+  'ID-5;Apartment;No;No;Gas;Yes;Gas',
+].join('\r\n');
 
-/** The real layout: 8 header lines, then one row per quarter-hour; column 1 is the CET end of the quarter. */
-function syntheticCsv(): string {
-  const lines = [
-    'KEY;;Versienr;1.00_E1A_AMI_A;1.00_E1A_AZI_A',
-    ';;Toepassingsjaar;2027;2027',
-    ';;Categoriecode;E1A;E1A',
-    ';;Type;AMI;AZI',
-    ';;Richting;A;A',
-    ';;Extra;x;x',
-    'CET;CEST',
-    ';van;tot',
-  ];
-  const start = Date.UTC(2026, 11, 31, 23, 0);
-  for (let k = 0; k < SLOTS; k++) {
-    const end = start + (k + 1) * Q;
-    lines.push(`${cet(end)};x;x;0.00000000;${(1 / SLOTS).toFixed(10)}`);
+/** The real layout: a row's label is the end of its quarter-hour, and the first row has no usage yet. */
+function demand(cells: (start: Date) => (number | string)[], days = 8): string {
+  const from = Date.UTC(2020, 6, 2); // a Thursday
+  const lines = ['\uFEFFDate;Time;ID-1;ID-2;ID-3;ID-4;ID-5', '2-7-2020;00:00:00;77;77;77;77;77'];
+  for (let k = 1; k <= days * 96; k++) {
+    const end = new Date(from + k * Q);
+    const label = `${end.getUTCDate()}-${end.getUTCMonth() + 1}-${end.getUTCFullYear()};${end.toISOString().slice(11, 19)}`;
+    lines.push([label, ...cells(new Date(from + (k - 1) * Q))].join(';'));
   }
   return lines.join('\r\n');
 }
+const flat = (n: number) => Array<number>(96).fill(n);
+const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 
-describe('Het Normo profile', () => {
-  const csv = syntheticCsv();
-
-  it('reads the named column as quarter-hours starting at local midnight on 1 January', () => {
-    const pts = parseProfileCsv(csv, 'E1A_AZI_A');
-    expect(pts).toHaveLength(SLOTS);
-    expect(pts[0].utcMs).toBe(Date.UTC(2026, 11, 31, 23, 0));
-    expect(pts.slice(1).every((p, i) => p.utcMs - pts[i].utcMs === Q)).toBe(true);
-    expect(pts[0].value).toBeCloseTo(1 / SLOTS, 9); // not the decoy column of zeros (the CSV has 10 decimals)
+describe('homes in the dataset', () => {
+  it('uses homes without panels or EV on gas, matched by ID', () => {
+    expect(homeColumns(characteristics, 'Date;Time;ID-1;ID-2;ID-3;ID-4;ID-5')).toEqual([2, 6]);
+    expect(homeColumns(characteristics, '\uFEFFDate;Time;ID-5;ID-4;ID-3;ID-2;ID-1\r\n')).toEqual([6, 2]); // another column order
   });
+  it('stops when no home matches or a home has no column', () => {
+    expect(() => homeColumns(characteristics.replaceAll('Gas', 'gas boiler'), 'Date;Time;ID-1')).toThrow(/no homes/);
+    expect(() => homeColumns(characteristics, 'Date;Time;ID-1')).toThrow(/ID-5/);
+  });
+});
 
-  it('turns the profile into 35,040 integer fractions summing to exactly 1e9', () => {
-    const f = toFractions(parseProfileCsv(csv, 'E1A_AZI_A'));
+describe('average day', () => {
+  it('puts a row labelled 00:15 in the first quarter and 00:00 in the last one of the day before', () => {
+    const [weekday] = dayShapes(demand((t) => {
+      const v = t.getUTCHours() === 0 && t.getUTCMinutes() === 0 ? 5 : t.getUTCHours() === 23 && t.getUTCMinutes() === 45 ? 9 : 1;
+      return [v, 99, 99, 99, v];
+    }), [2, 6]);
+    expect([weekday[0], weekday[1], weekday[94], weekday[95]]).toEqual([5, 1, 1, 9]); // and not the 77 of the first row
+  });
+  it('averages weekdays, Saturdays and Sundays apart, over the chosen homes only', () => {
+    const shapes = dayShapes(demand((t) => {
+      const v = t.getUTCDay() === 0 ? 30 : t.getUTCDay() === 6 ? 20 : 10;
+      return [v, 99, 99, 99, v + 2];
+    }), [2, 6]);
+    expect(shapes).toEqual([flat(11), flat(21), flat(31)]);
+  });
+  it.each(['', 'x', '-1'])('stops at a missing or impossible value (%j)', (bad) => {
+    expect(() => dayShapes(demand((t) => [t.getUTCDate() === 4 ? bad : 1, 1, 1, 1, 1]), [2, 6])).toThrow(/4-7-2020/);
+  });
+  it('stops when a kind of day is missing', () => {
+    expect(() => dayShapes(demand(() => [1, 1, 1, 1, 1], 2), [2, 6])).toThrow(/no data/);
+  });
+});
+
+describe('the profile for a year', () => {
+  const f = toFractions([flat(1), flat(2), flat(3)], CBS_MONTHLY_KWH);
+
+  it('has 35,040 integers summing to exactly 1e9 and passes its own check', () => {
     expect(f).toHaveLength(SLOTS);
     expect(f.every(Number.isInteger)).toBe(true);
-    expect(f.reduce((a, b) => a + b, 0)).toBe(1e9);
+    expect(sum(f)).toBe(1e9);
+    expect(checkProfile(f, CBS_MONTHLY_KWH)).toEqual([]);
   });
-
-  it('names an unknown column', () => {
-    expect(() => parseProfileCsv(csv, 'E9Z_AZI_A')).toThrow('column E9Z_AZI_A not found');
+  it('gives each month its share of the yearly use', () => {
+    const january = sum(f.slice(0, slotIndex(2, 1, 0)));
+    expect(january / 1e9).toBeCloseTo(220 / 2320, 5); // CBS: 220 of 2,320 kWh
+  });
+  it('puts Saturday and Sunday on the 2027 dates', () => {
+    const [friday, saturday, sunday] = [1, 2, 3].map((d) => f[slotIndex(1, d, 720)]);
+    expect(saturday / friday).toBeCloseTo(2, 3);
+    expect(sunday / friday).toBeCloseTo(3, 3);
+  });
+  it.each<[string, (g: number[]) => number[], RegExp]>([
+    ['a short file', (g) => g.slice(1), /35039/],
+    ['a negative value', (g) => g.map((v, i) => (i === 5 ? -1 : v)), /slot 5/],
+    ['a sum other than 1e9', (g) => g.map((v, i) => (i === 5 ? v + 1 : v)), /sum/],
+    ['a month that is off', (g) => toFractions([flat(1), flat(2), flat(3)], [...CBS_MONTHLY_KWH.slice(0, 11), 300]) ?? g, /month 12/],
+  ])('checkProfile names %s', (_, change, message) => {
+    expect(checkProfile(change(f), CBS_MONTHLY_KWH).join('; ')).toMatch(message);
   });
 });
