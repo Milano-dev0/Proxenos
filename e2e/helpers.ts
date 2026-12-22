@@ -2,7 +2,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
 
-/** The policy in the HTML we send, per directive. Not read from the DOM: Playwright's Firefox changes it there. */
+/** The policy in the HTML we send, per directive. Not read from the DOM: a virus scanner or filter on the computer may change it there. */
 export async function sentPolicy(request: APIRequestContext, path: string): Promise<string[]> {
   const html = await (await request.get(path)).text();
   return /http-equiv="content-security-policy" content="([^"]+)"/.exec(html)![1].split(';').map((d) => d.trim()).filter(Boolean);
