@@ -1,3 +1,11 @@
+# The policy without script-src, style-src or default-src: those would block the hashed scripts in the pages (src/config/csp.ts).
+/*
+  Content-Security-Policy: connect-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'; frame-ancestors 'none'
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), clipboard-write=(self)
+
 # The test address stays out of search engines; proxenos.xyz is not affected.
 https://:worker.:subdomain.workers.dev/*
   X-Robots-Tag: noindex

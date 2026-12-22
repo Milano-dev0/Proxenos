@@ -1,13 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The /bereken island: form, live verdict, result. The engine and data load on the first calculation only.
 import { useEffect, useRef, useState } from 'react';
+import { ITEMS, type AssumptionKey } from '../app/assumptions';
 import { createCalculator, type CalcResult } from '../app/calc';
 import { defaultForm, validate, type FieldErrors, type FormState } from '../app/form';
 import { verdictText } from '../app/format';
+import { fromText, load } from '../app/keep';
 import type { Upload } from '../app/upload';
-import { Assumptions, type AssumptionKey } from './Assumptions';
+import { Assumptions } from './Assumptions';
+import { KeepInput } from './KeepInput';
 import { QuickForm } from './QuickForm';
 import { Result } from './Result';
+
+/** The assumptions this form changes, by name. */
+function ownAssumptions(form: FormState): string[] {
+  const { washKwh, dishKwh } = defaultForm();
+  const changed = { ...form.edits, ...(form.washKwh !== washKwh && { washKwh }), ...(form.dishKwh !== dishKwh && { dishKwh }) };
+  return ITEMS.filter((i) => i.key in changed).map((i) => i.label.toLowerCase());
+}
 
 type Status = 'idle' | 'busy' | 'data-error' | 'error';
 const STATUS_TEXT: Record<Status, string> = {
@@ -30,7 +40,38 @@ export default function Calculator() {
   const [focusErrors, setFocusErrors] = useState(0);
   const [edited, setEdited] = useState(false);
   const [ready, setReady] = useState(false);
-  useEffect(() => setReady(true), []); // effects run after hydration: the browser tests wait for data-ready
+  const [filled, setFilled] = useState('');
+  const [showAssumptions, setShowAssumptions] = useState(false);
+  const fills = useRef(0);
+
+  // After hydration: fill in a shared link (also one pasted into an open tab), or else what was saved here.
+  useEffect(() => {
+    const fill = (f: FormState, message: string) => {
+      const own = ownAssumptions(f);
+      fills.current++;
+      setForm(f);
+      setErrors({});
+      setEdited(false);
+      setStatus('idle');
+      setResult(null);
+      setShowAssumptions(own.length > 0); // they are behind the result otherwise, where nobody can see or correct them yet
+      setFilled(own.length ? `${message} Er zijn ook eigen waarden voor: ${own.join(', ')}. Je vindt ze onder de knop Bereken.` : message);
+    };
+    const readLink = () => {
+      const shared = fromText(location.hash);
+      if (!shared) return false;
+      history.replaceState(null, '', location.pathname + location.search); // the numbers don't stay in the address
+      fill(shared, 'We hebben de getallen uit de link ingevuld. Controleer ze en klik op Bereken.');
+      return true;
+    };
+    if (!readLink()) {
+      const saved = load();
+      if (saved) fill(saved, 'We hebben je bewaarde getallen ingevuld.');
+    }
+    setReady(true); // the browser tests wait for data-ready
+    window.addEventListener('hashchange', readLink);
+    return () => window.removeEventListener('hashchange', readLink);
+  }, []);
 
   useEffect(() => {
     if (!focusErrors) return;
@@ -56,10 +97,14 @@ export default function Calculator() {
     setEdited(false);
     setStatus('busy');
     calc.current ??= createCalculator();
+    const before = fills.current;
     try {
-      setResult(await calc.current.calculate(v.input));
+      const r = await calc.current.calculate(v.input);
+      if (before !== fills.current) return; // a link filled in other numbers meanwhile
+      setResult(r);
       setStatus('idle');
     } catch (e) {
+      if (before !== fills.current) return;
       const msg = (e as Error).message;
       if (msg === 'stale') return;
       setStatus(msg === 'data' ? 'data-error' : 'error');
@@ -72,6 +117,9 @@ export default function Calculator() {
   const listed = byFormOrder(shown);
   return (
     <div data-ready={ready || undefined}>
+      <p role="status" className="mt-4 font-semibold">
+        {filled}
+      </p>
       {listed.length > 0 && (
         <div className="mt-6 rounded border-2 border-error p-4">
           <h2 className="font-bold text-error">Controleer deze velden:</h2>
@@ -102,6 +150,7 @@ export default function Calculator() {
           Opnieuw proberen
         </button>
       )}
+      {!result && showAssumptions && <Assumptions form={form} errors={errors} onEdit={onEdit} open />}
       {result && (
         <Result result={result}>
           <Assumptions form={form} errors={errors} onEdit={onEdit} result={result} />
@@ -112,6 +161,7 @@ export default function Calculator() {
           )}
         </Result>
       )}
+      <KeepInput form={form} />
     </div>
   );
 }

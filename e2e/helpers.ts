@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page } from '@playwright/test';
+import { expect, type APIRequestContext, type Page } from '@playwright/test';
+
+/** The policy in the HTML we send, per directive. Asked as a browser does: Cloudflare sends the 404 page only then. Not read from the DOM: a virus scanner or filter on the computer may change it there. */
+export async function sentPolicy(request: APIRequestContext, path: string): Promise<string[]> {
+  const html = await (await request.get(path, { headers: { 'Sec-Fetch-Mode': 'navigate' } })).text();
+  return /http-equiv="content-security-policy" content="([^"]+)"/.exec(html)![1].split(';').map((d) => d.trim()).filter(Boolean);
+}
 
 /** Open /bereken and wait until React has hydrated the island: typing earlier is reset by hydration. */
 export async function open(page: Page) {

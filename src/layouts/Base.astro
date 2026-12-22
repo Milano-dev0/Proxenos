@@ -32,9 +32,10 @@ const show = (v: string) => (isPlaceholder(v) ? '(nog in te vullen)' : v);
     <header class="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-2 px-4 py-4">
       <a href="/" class="text-xl font-bold no-underline">Proxenos</a>
       <nav aria-label="Hoofdmenu">
-        <ul class="flex gap-4">
+        <ul class="flex flex-wrap gap-x-4">
           <li><a href="/" class="inline-block py-3">Home</a></li>
           <li><a href="/bereken" class="inline-block py-3">Bereken</a></li>
+          <li><a href="/open" class="inline-block py-3">Hoe wij werken</a></li>
         </ul>
       </nav>
     </header>
@@ -57,10 +58,13 @@ const show = (v: string) => (isPlaceholder(v) ? '(nog in te vullen)' : v);
           {
             commit && (
               <>
-                Deze versie: <a href={`https://github.com/Milano-dev0/Proxenos/commit/${commit}`}>{commit.slice(0, 7)}</a>.
+                {' '}Deze versie: <a href={`https://github.com/Milano-dev0/Proxenos/commit/${commit}`}>{commit.slice(0, 7)}</a>.
               </>
             )
           }
+        </p>
+        <p>
+          Onze eigen teksten: <a href="https://github.com/Milano-dev0/Proxenos/blob/main/LICENSE-content.md">CC BY 4.0</a>.
         </p>
         <h2 class="mt-4 text-base font-semibold">Bronnen</h2>
         <ul>

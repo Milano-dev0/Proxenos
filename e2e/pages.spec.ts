@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from '@playwright/test';
-import { seriousViolations } from './helpers';
+import { CSP_DIRECTIVES } from '../src/config/csp';
+import { sentPolicy, seriousViolations } from './helpers';
 
 test('the home page has no scripts, one h1, a working skip link and a link to the calculator', async ({ page, isMobile, browserName }) => {
   await page.goto('/');
@@ -17,7 +18,20 @@ test('the home page has no scripts, one h1, a working skip link and a link to th
   await expect(page.locator('main')).toBeFocused();
 });
 
-for (const path of ['/', '/bereken']) {
+test('an unknown address gets a page that helps', async ({ page }) => {
+  const response = await page.goto('/bestaat-niet');
+  expect(response!.status()).toBe(404);
+  await expect(page.locator('h1')).toHaveText('Deze pagina bestaat niet');
+  await expect(page.locator('main a[href="/"]')).toBeVisible();
+  await expect(page.locator('main a[href="/bereken"]')).toBeVisible();
+  expect(await page.locator('script').count()).toBe(0);
+});
+
+for (const path of ['/', '/bereken', '/open', '/bestaat-niet']) {
+  test(`${path}: carries the security policy`, async ({ request }) => {
+    expect(await sentPolicy(request, path)).toEqual(expect.arrayContaining([...CSP_DIRECTIVES]));
+  });
+
   test(`${path}: no serious accessibility problems @a11y`, async ({ page }) => {
     await page.goto(path);
     expect(await seriousViolations(page)).toEqual([]);
@@ -28,8 +42,15 @@ for (const path of ['/', '/bereken']) {
     for (const name of ['Energy-Charts.info', 'PVGIS', '4TU.ResearchData', 'CBS']) {
       await expect(page.getByRole('contentinfo').getByRole('link', { name })).toBeVisible();
     }
-    await expect(page.getByRole('contentinfo').getByRole('link', { name: 'CC BY 4.0' })).toBeVisible();
+    await expect(page.getByRole('contentinfo').getByRole('link', { name: 'CC BY 4.0' }).first()).toBeVisible();
+    await expect(page.getByRole('contentinfo')).toContainText('Onze eigen teksten: CC BY 4.0');
     await expect(page.locator('a[href*="undefined"]')).toHaveCount(0);
+  });
+
+  test(`${path}: no space is missing between two sentences`, async ({ page }) => {
+    await page.goto(path);
+    const glued = await page.locator('main p, main li, footer p').evaluateAll((els) => els.map((e) => e.textContent!).filter((t) => /[a-z][.?!][A-Z]/.test(t)));
+    expect(glued).toEqual([]);
   });
 
   test(`${path}: fits a 320 px wide screen and shows the business banner`, async ({ page }) => {
