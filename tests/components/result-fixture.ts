@@ -24,6 +24,7 @@ export const referenceResult = (): CalcResult => ({
   verdict: { clear: false, contenders: ['verschuiven', 'dynamisch', 'batterij'] },
   pricesThrough: '2026-11',
   pvScaled: false,
+  measured: null,
   usedEdits: ['roundTrip'],
   day: { load: new Array(96).fill(0.4), pv: new Array(96).fill(0.5) },
   periods: [
