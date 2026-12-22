@@ -116,7 +116,8 @@ export default function Calculator() {
   if (upload?.state === 'ok') delete shown.csvFile;
   const listed = byFormOrder(shown);
   return (
-    <div data-ready={ready || undefined}>
+    // on paper the advice comes first and the form last
+    <div data-ready={ready || undefined} className="print:flex print:flex-col">
       {!ready && (
         // In the page's HTML, and shown by CSS after some seconds: it has to work when no script does.
         <div className="start-hint">

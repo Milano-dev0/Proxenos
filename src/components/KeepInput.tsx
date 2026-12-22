@@ -27,7 +27,7 @@ export function KeepInput({ form }: { form: FormState }) {
 
   return (
     // No aria-labelledby: with it, axe crashes Playwright's Firefox 159 as soon as a field has had focus.
-    <section className="mt-10">
+    <section className="mt-10 print:hidden">
       <h2 className="text-xl font-bold">
         Je invoer bewaren of delen
       </h2>

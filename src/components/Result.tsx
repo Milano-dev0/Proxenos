@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Everything below the verdict: notes, the five option cards, price date, Volgende stap.
 // The verdict sentence itself sits in the calculator's live region, directly above this.
-import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { CalcResult } from '../app/calc';
 import { bestCard, CARD_TITLES, monthText, notesText, paybackText, rangeText } from '../app/format';
 import type { CardId } from '../engine';
@@ -61,8 +61,30 @@ function TypicalDay({ day }: { day: CalcResult['day'] }) {
 
 export function Result({ result, children }: { result: CalcResult; children?: ReactNode }) {
   const cards = ORDER.map((id) => result.cards.find((c) => c.id === id)!);
+  const root = useRef<HTMLDivElement>(null);
+
+  // Paper can't be unfolded: open the table and the assumptions for printing, also with Ctrl+P, and fold them again after.
+  useEffect(() => {
+    let opened: HTMLDetailsElement[] = [];
+    const unfold = () => {
+      const closed = [...root.current!.querySelectorAll<HTMLDetailsElement>('details:not([open])')];
+      closed.forEach((d) => (d.open = true));
+      opened = [...opened, ...closed];
+    };
+    const fold = () => {
+      opened.forEach((d) => (d.open = false));
+      opened = [];
+    };
+    window.addEventListener('beforeprint', unfold);
+    window.addEventListener('afterprint', fold);
+    return () => {
+      window.removeEventListener('beforeprint', unfold);
+      window.removeEventListener('afterprint', fold);
+    };
+  }, []);
+
   return (
-    <div className="mt-4">
+    <div ref={root} className="mt-4">
       {notesText(result).map((n) => (
         <p key={n} className="mt-2">
           {n}
@@ -89,6 +111,11 @@ export function Result({ result, children }: { result: CalcResult; children?: Re
           </li>
         ))}
       </ol>
+      {typeof print === 'function' && (
+        <button type="button" onClick={() => print()} className="mt-4 min-h-11 rounded border-2 border-current px-5 py-3 font-semibold">
+          Afdrukken of opslaan als pdf
+        </button>
+      )}
       <TypicalDay day={result.day} />
       {children}
       <p className="mt-8">

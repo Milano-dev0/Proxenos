@@ -34,7 +34,8 @@
   color-scheme: light dark;
 }
 
-@media (prefers-color-scheme: dark) {
+/* screen only: on paper, dark mode would be light text on white */
+@media screen and (prefers-color-scheme: dark) {
   :root {
     --ink: #ececec;
     --muted: #c8c8c8;
@@ -108,5 +109,38 @@ a {
     transition: none !important;
     animation: none !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Paper: only what you want to keep. Result.tsx opens the folded parts. */
+@media print {
+  :root {
+    color-scheme: light;
+    font-size: 75%; /* 12 px on paper is easy to read, and saves pages */
+  }
+  nav,
+  button,
+  figure, /* a canvas keeps its screen colours; the table has the same figures */
+  .skip-link,
+  form details,
+  form [id$='-hint'] {
+    display: none;
+  }
+  /* an assumption without an own value: our value is already in the text */
+  details div:has(> input[value='']) {
+    display: none;
+  }
+  [role='region'] {
+    overflow: visible; /* a table that scrolls on screen would be cut off */
+  }
+  li,
+  tr,
+  details > div,
+  fieldset > div {
+    break-inside: avoid;
+  }
+  h2,
+  h3 {
+    break-after: avoid;
   }
 }
