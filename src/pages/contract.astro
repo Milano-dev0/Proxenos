@@ -1,0 +1,45 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The points themselves live in src/config/contract.ts, each with its sources. All texts are concept (B1) — laten controleren.
+import { day } from '../app/assumptions';
+import { CONTRACT_POINTS } from '../config/contract';
+import Base from '../layouts/Base.astro';
+---
+
+<Base
+  title="Check je contract — Proxenos"
+  description="Vijf dingen om op te zoeken in je energiecontract voordat je overstapt of een batterij koopt, met de bron erbij."
+>
+  <h1 class="mt-4 text-3xl font-bold">Check je contract</h1>
+  <p class="mt-4">
+    Kijk eerst in je energiecontract, voordat je overstapt of iets koopt. Pak je contract en de voorwaarden erbij. Deze
+    vijf dingen zoek je op. Bij elk punt staat waar we het vandaan hebben.
+  </p>
+  <ol class="mt-4 grid grid-cols-1 gap-8">
+    {
+      CONTRACT_POINTS.map((p, i) => (
+        <li id={p.id}>
+          <h2 class="text-xl font-bold">
+            {i + 1}. {p.title}
+          </h2>
+          {p.text.map((t) => (
+            <p class="mt-2">{t}</p>
+          ))}
+          <ul class="mt-2 text-muted">
+            {p.sources.map((s) => (
+              <li>
+                Bron: <a href={s.url} rel="noopener">{s.name}</a>, gecheckt op {day(s.checkedOn)}.
+              </li>
+            ))}
+          </ul>
+        </li>
+      ))
+    }
+  </ol>
+  <h2 class="mt-12 text-2xl font-bold">Kom je er niet uit?</h2>
+  <p class="mt-2">
+    Vraag het je leverancier. Of kijk bij <a href="https://consument.acm.nl/" rel="noopener">ACM ConsuWijzer</a>. Daar vind
+    je ook voorbeeldbrieven. Wij geven geen juridisch advies.
+  </p>
+  <p class="mt-6"><a href="/bereken" class="inline-block py-3">Bereken wat het beste voor jou is</a></p>
+</Base>

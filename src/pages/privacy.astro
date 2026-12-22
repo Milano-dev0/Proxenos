@@ -1,0 +1,91 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Privacy statement (art. 13 AVG). Says what is true now: no partners, no donation link, no visitor script. Change one of
+// those? Then change this page, its version and docs/privacy-register.md too. All texts are concept (B1) — laten controleren.
+import { BUSINESS, isPlaceholder } from '../config/business';
+import Base from '../layouts/Base.astro';
+
+const show = (v: string) => (isPlaceholder(v) ? '(nog in te vullen)' : v);
+const h2 = 'mt-8 text-xl font-bold';
+---
+
+<Base title="Privacy — Proxenos" description="Welke gegevens er worden verwerkt als je Proxenos gebruikt, door wie, hoe lang en wat je rechten zijn.">
+  <h1 class="mt-4 text-3xl font-bold">Privacy</h1>
+  <p class="mt-4">Versie 1, 22 december 2026.</p>
+  <p class="mt-2">Het kort: wat je invult, blijft op je eigen apparaat. Wij zien je getallen niet, behalve als je ze zelf naar ons stuurt.</p>
+
+  <h2 class={h2}>Wie zijn wij?</h2>
+  <p class="mt-2">
+    Verantwoordelijk voor deze site is {show(BUSINESS.name)}, {show(BUSINESS.address)}. Vragen over je privacy? Mail naar {show(BUSINESS.email)}.
+    Alle gegevens staan op <a href="/contact">Contact</a>.
+  </p>
+
+  <h2 class={h2}>Wat gebeurt er met je getallen?</h2>
+  <p class="mt-2">
+    Je verbruik, het bestand van je slimme meter en de uitkomst gaan niet naar ons en ook niet naar iemand anders. Je
+    browser rekent alles zelf uit. Op <a href="/open#apparaat">Hoe wij werken</a> lees je hoe je dat controleert.
+  </p>
+
+  <h2 class={h2}>Welke gegevens worden wel verwerkt?</h2>
+  <ul class="mt-2 grid grid-cols-1 list-disc gap-2 pl-6">
+    <li>
+      <strong>Als je een pagina opent:</strong> je IP-adres, de pagina en gegevens over je browser. Dat is nodig om de pagina
+      naar je toe te sturen en om de site te beschermen tegen aanvallen. Zonder die gegevens werkt een website niet. De
+      wet noemt dit een gerechtvaardigd belang.
+    </li>
+    <li>
+      <strong>Als je ons mailt of belt:</strong> je naam, je mailadres of telefoonnummer en wat je ons vertelt. Dat gebruiken we alleen om
+      je te helpen. Ook dat is een gerechtvaardigd belang. Je bent niet verplicht om ons iets te vertellen.
+    </li>
+  </ul>
+  <p class="mt-2">We maken geen profiel van je en er is geen computer die besluiten over je neemt.</p>
+
+  <h2 class={h2}>Wie krijgt ze?</h2>
+  <ul class="mt-2 grid grid-cols-1 list-disc gap-2 pl-6">
+    <li>
+      <strong>Cloudflare.</strong> Onze site staat op hun computers. Cloudflare verwerkt je gegevens voor ons. Voor een
+      deel van de gegevens beslist Cloudflare zelf wat ermee gebeurt. Dat staat in hun privacybeleid. Het bedrijf zit in de Verenigde Staten, dus je gegevens kunnen daar terechtkomen. Dat mag, want Cloudflare doet mee
+      aan het EU-U.S. Data Privacy Framework. Vervalt dat? Dan gelden de standaardcontracten van de Europese Commissie. Lees ook <a
+        href="https://www.cloudflare.com/privacypolicy/"
+        rel="noopener">het privacybeleid van Cloudflare</a
+      > (Engels).
+    </li>
+    <li><strong>Ons mailbedrijf.</strong> Als je ons mailt, staat je bericht bij {show(BUSINESS.mailProvider)}.</li>
+  </ul>
+  <p class="mt-2">
+    We verkopen je gegevens nooit. Klik je op een link naar een andere site? Dan geldt het privacybeleid van die site.
+  </p>
+
+  <h2 class={h2}>Hoe lang?</h2>
+  <ul class="mt-2 grid grid-cols-1 list-disc gap-2 pl-6">
+    <li>
+      <strong>Bezoek aan de site:</strong> wij kunnen bij Cloudflare maximaal 31 dagen terugkijken. We zien dan hoeveel
+      bezoek er was. Van verzoeken die Cloudflare tegenhoudt of controleert, kunnen we ook het IP-adres zien. Cloudflare noemt voor zichzelf geen vaste termijn.
+    </li>
+    <li><strong>Mail:</strong> maximaal 1 jaar na het laatste bericht. Daarna verwijderen we je mail.</li>
+  </ul>
+
+  <h2 class={h2}>Cookies en opslag</h2>
+  <p class="mt-2">
+    We plaatsen geen cookies. Er staat ook geen script op de site dat je bezoek meet. Daarom zie je geen cookiemelding.
+  </p>
+  <p class="mt-2">
+    Klik je bij de rekentool op "Bewaar mijn invoer op dit apparaat"? Dan zet je browser je getallen op je eigen apparaat. Dat gebeurt
+    alleen na jouw klik. Met "Verwijder mijn bewaarde invoer" haal je ze weer weg.
+  </p>
+
+  <h2 class={h2}>Jouw rechten</h2>
+  <p class="mt-2">
+    Je mag ons vragen welke gegevens we van je hebben. Je mag ze laten verbeteren of verwijderen, en je kunt ze meekrijgen.
+    Je mag ook bezwaar maken, of vragen om je gegevens een tijd niet te gebruiken. Mail ons. Je krijgt binnen 1 maand
+    antwoord. Meestal hebben we alleen je mail.
+  </p>
+
+  <h2 class={h2}>Klacht</h2>
+  <p class="mt-2">
+    Ben je niet tevreden? Vertel het ons, dan zoeken we een oplossing. Je mag ook altijd een klacht indienen bij de <a
+      href="https://autoriteitpersoonsgegevens.nl/"
+      rel="noopener">Autoriteit Persoonsgegevens</a
+    >.
+  </p>
+</Base>

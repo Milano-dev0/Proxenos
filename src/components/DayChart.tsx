@@ -15,7 +15,6 @@ export default function DayChart({ day, label }: { day: { load: number[]; pv: nu
     const ink = css.getPropertyValue('--ink').trim();
     const accent = css.getPropertyValue('--accent').trim();
     const axis = { stroke: ink, grid: { stroke: css.getPropertyValue('--muted').trim(), width: 0.5 } };
-    // shortcut: the width is read once, so turning a phone doesn't redraw; fine for a one-off result view
     const plot = new uPlot(
       {
         width: el.clientWidth,
@@ -34,8 +33,13 @@ export default function DayChart({ day, label }: { day: { load: number[]; pv: nu
       [HOURS, day.load, day.pv],
       el,
     );
-    return () => plot.destroy();
+    const resize = new ResizeObserver(() => plot.setSize({ width: el.clientWidth, height: 240 })); // a turned phone, or larger text
+    resize.observe(el);
+    return () => {
+      resize.disconnect();
+      plot.destroy();
+    };
   }, [day]);
 
-  return <div ref={box} role="img" aria-label={label} />;
+  return <div ref={box} className="overflow-hidden" role="img" aria-label={label} />;
 }

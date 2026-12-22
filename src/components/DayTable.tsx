@@ -7,15 +7,17 @@ export function DayTable({ day }: { day: { load: number[]; pv: number[] } }) {
   const load = hourly(day.load);
   const pv = hourly(day.pv);
   return (
-    <table className="mt-2">
-      <thead>
-        <tr><th scope="col">Uur</th><th scope="col">Verbruik (kW)</th><th scope="col">Zonnestroom (kW)</th></tr>
-      </thead>
-      <tbody>
-        {load.map((l, h) => (
-          <tr key={h}><th scope="row">{`${String(h).padStart(2, '0')}:00`}</th><td>{kw.format(l)}</td><td>{kw.format(pv[h])}</td></tr>
-        ))}
-      </tbody>
-    </table>
+    <div role="region" aria-label="Tabel: een gemiddelde dag per uur" tabIndex={0} className="mt-2 overflow-x-auto">
+      <table>
+        <thead>
+          <tr><th scope="col">Uur</th><th scope="col">Verbruik (kW)</th><th scope="col">Zonnestroom (kW)</th></tr>
+        </thead>
+        <tbody>
+          {load.map((l, h) => (
+            <tr key={h}><th scope="row">{`${String(h).padStart(2, '0')}:00`}</th><td>{kw.format(l)}</td><td>{kw.format(pv[h])}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

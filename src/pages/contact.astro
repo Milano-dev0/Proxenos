@@ -1,0 +1,26 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// All texts are concept (B1) — laten controleren.
+import BusinessFacts from '../components/BusinessFacts.astro';
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Contact — Proxenos" description="Zo bereik je Proxenos: adres, e-mail, telefoon, KvK-nummer en btw-id.">
+  <h1 class="mt-4 text-3xl font-bold">Contact</h1>
+  <p class="mt-4">Heb je een vraag of een klacht, of klopt er iets niet? Laat het ons weten.</p>
+  <div class="mt-4">
+    <BusinessFacts />
+  </div>
+  <h2 class="mt-8 text-xl font-bold">Zie je een fout in de berekening?</h2>
+  <p class="mt-2">
+    Vertel ons welke getallen je hebt ingevuld en wat er volgens jou niet klopt. Stuur het bestand van je slimme meter niet
+    mee. Ken je GitHub? Dan kun je de fout ook <a href="https://github.com/Milano-dev0/Proxenos/issues" rel="noopener"
+      >op GitHub melden</a
+    >. Let op: wat je daar schrijft, kan iedereen lezen.
+  </p>
+  <h2 class="mt-8 text-xl font-bold">Lukt iets op de site niet?</h2>
+  <p class="mt-2">
+    Bijvoorbeeld met een schermlezer of met het toetsenbord? Op <a href="/toegankelijkheid">Toegankelijkheid</a> lees je
+    hoe je dat meldt.
+  </p>
+</Base>

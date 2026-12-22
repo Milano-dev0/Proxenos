@@ -1,0 +1,50 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Accessibility statement. Keep it in step with docs/a11y-audit.md; never claim more than was tested. All texts are concept (B1) — laten controleren.
+import Base from '../layouts/Base.astro';
+
+const REPO = 'https://github.com/Milano-dev0/Proxenos/blob/main/docs';
+const h2 = 'mt-8 text-xl font-bold';
+---
+
+<Base title="Toegankelijkheid — Proxenos" description="Hoe toegankelijk Proxenos is, wat we nog moeten testen en hoe je een probleem meldt.">
+  <h1 class="mt-4 text-3xl font-bold">Toegankelijkheid</h1>
+  <p class="mt-4">
+    Iedereen moet Proxenos zelf kunnen gebruiken. Ook als je niet goed ziet, geen muis gebruikt of moeite hebt met lezen.
+  </p>
+
+  <h2 class={h2}>Ons doel</h2>
+  <p class="mt-2">
+    We willen voldoen aan WCAG 2.2, niveau AA. Dat zijn internationale regels voor toegankelijke websites. Op sommige
+    punten doen we meer, zoals extra contrast en grote knoppen.
+  </p>
+  <p class="mt-2">Voor een klein bedrijf als het onze is dit niet verplicht. We doen het omdat het hoort.</p>
+
+  <h2 class={h2}>Hoe ver zijn we?</h2>
+  <p class="mt-2">
+    Op 22 december 2026 hebben we alle regels van niveau A en AA langsgelopen, met automatische tests en door de code na te
+    kijken. We hebben geen problemen gevonden die nog openstaan. Maar een deel hebben we nog niet met de hand getest. Daarom zeggen we nog niet dat de site
+    aan alle regels voldoet. Dit moet nog:
+  </p>
+  <ul class="mt-2 list-disc pl-6">
+    <li>luisteren met een schermlezer, op een computer en op een telefoon;</li>
+    <li>de hele rekentool gebruiken met alleen een toetsenbord;</li>
+    <li>de site bekijken met 400% zoom en met hoog contrast in Windows.</li>
+  </ul>
+  <p class="mt-2">
+    Lees <a href={`${REPO}/a11y-audit.md`} rel="noopener">de uitslag per regel</a> op GitHub.
+  </p>
+
+  <h2 class={h2}>Goed om te weten</h2>
+  <ul class="mt-2 list-disc pl-6">
+    <li>De grafiek is een extra. Dezelfde cijfers staan in een tabel eronder.</li>
+    <li>Een bestand kiezen hoeft niet. Je kunt ook de getallen van je jaarafrekening invullen.</li>
+    <li>Er is geen tijdslimiet.</li>
+  </ul>
+
+  <h2 class={h2}>Werkt er iets niet?</h2>
+  <p class="mt-2">
+    Laat het ons weten via <a href="/contact">Contact</a>. Vertel op welke pagina je was, wat er misging en welk apparaat
+    of hulpmiddel je gebruikt. Je krijgt binnen 5 werkdagen antwoord. Dan hoor je ook of en wanneer we het oplossen.
+  </p>
+</Base>

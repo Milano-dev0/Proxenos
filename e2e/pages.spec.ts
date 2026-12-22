@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from '@playwright/test';
+import { missingBusinessDetails } from '../src/config/business';
 import { CSP_DIRECTIVES } from '../src/config/csp';
-import { sentPolicy, seriousViolations } from './helpers';
+import { sentPolicy, seriousViolations, TEXT_PAGES } from './helpers';
 
 test('the home page has no scripts, one h1, a working skip link and a link to the calculator', async ({ page, isMobile, browserName }) => {
   await page.goto('/');
@@ -27,7 +28,7 @@ test('an unknown address gets a page that helps', async ({ page }) => {
   expect(await page.locator('script').count()).toBe(0);
 });
 
-for (const path of ['/', '/bereken', '/open', '/bestaat-niet']) {
+for (const path of [...TEXT_PAGES, '/bereken', '/bestaat-niet']) {
   test(`${path}: carries the security policy`, async ({ request }) => {
     expect(await sentPolicy(request, path)).toEqual(expect.arrayContaining([...CSP_DIRECTIVES]));
   });
@@ -49,14 +50,21 @@ for (const path of ['/', '/bereken', '/open', '/bestaat-niet']) {
 
   test(`${path}: no space is missing between two sentences`, async ({ page }) => {
     await page.goto(path);
-    const glued = await page.locator('main p, main li, footer p').evaluateAll((els) => els.map((e) => e.textContent!).filter((t) => /[a-z][.?!][A-Z]/.test(t)));
+    const glued = await page.locator('main p, main li:not(:has(p, ul)), footer p').evaluateAll((els) => els.map((e) => e.textContent!).filter((t) => /[a-z][.?!][A-Z]/.test(t)));
     expect(glued).toEqual([]);
   });
 
-  test(`${path}: fits a 320 px wide screen and shows the business banner`, async ({ page }) => {
+  test(`${path}: fits a 320 px wide screen and shows the banner while business details are missing`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto(path);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-    await expect(page.locator('.bg-banner')).toBeVisible();
+    await expect(page.locator('.bg-banner')).toHaveCount(missingBusinessDetails().length > 0 ? 1 : 0);
+  });
+
+  test(`${path}: links to the pages about this site`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.getByRole('navigation', { name: 'Hoofdmenu' }).getByRole('link', { name: 'Check je contract' })).toHaveAttribute('href', '/contract');
+    const links = page.getByRole('navigation', { name: 'Over deze site' }).getByRole('link');
+    await expect(links).toHaveText(['Check je contract', 'Privacy', 'Disclaimer', 'Toegankelijkheid', 'Contact']);
   });
 }

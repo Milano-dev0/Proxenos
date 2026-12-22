@@ -55,7 +55,7 @@ describe('Assumptions', () => {
     const e = renderToStaticMarkup(
       <Assumptions form={{ ...defaultForm(), edits: { roundTrip: '150' } }} errors={{ 'edits.roundTrip': 'Vul een percentage in.' }} onEdit={noop} />,
     );
-    expect(e).toContain('aria-describedby="edits.roundTrip-hint edits.roundTrip-error"');
+    expect(e).toContain('aria-describedby="edits.roundTrip-hint edits.roundTrip-unit edits.roundTrip-error"');
     expect(e).toContain('value="150"');
   });
 });

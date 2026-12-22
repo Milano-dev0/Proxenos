@@ -55,7 +55,7 @@ export function Result({ result, children }: { result: CalcResult; children?: Re
       <p className="mt-2 text-muted">prijsdata t/m {monthText(result.pricesThrough)}</p>
 
       <h2 className="mt-8 text-xl font-bold">Alle opties</h2>
-      <ol className="mt-2 grid gap-4">
+      <ol className="mt-2 grid grid-cols-1 gap-4">
         {cards.map((c) => (
           <li key={c.id} className="rounded bg-card p-4">
             <h3 className="text-lg font-bold">{CARD_TITLES[c.id]}</h3>
@@ -75,6 +75,9 @@ export function Result({ result, children }: { result: CalcResult; children?: Re
       </ol>
       <TypicalDay day={result.day} />
       {children}
+      <p className="mt-8">
+        Wil je overstappen of iets kopen? <a href="/contract">Eerst je contract checken</a>
+      </p>
       <NextStep best={bestCard(result)} />
     </div>
   );

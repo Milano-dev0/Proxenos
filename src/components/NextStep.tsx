@@ -10,10 +10,12 @@ export function NextStep({
   best,
   partners = PARTNERS,
   tenant = TENANT,
+  donationUrl = BUSINESS.donationUrl,
 }: {
   best: CardId;
   partners?: Partner[];
   tenant?: { referralsOn: boolean };
+  donationUrl?: string;
 }) {
   const nothingToBuy = best === 'niets' || best === 'verschuiven' || best === 'wachten';
   const neutral = NEUTRAL_LINKS.filter((l) => l.forCards.includes(best));
@@ -31,7 +33,7 @@ export function NextStep({
           <ul className="mt-2">
             {neutral.map((l) => (
               <li key={l.url}>
-                <a href={l.url} rel="noopener" className="inline-block py-2">
+                <a href={l.url} rel="noopener" className="inline-block py-3">
                   {l.label}
                 </a>
               </li>
@@ -43,16 +45,14 @@ export function NextStep({
           {linked.length === 0 && <p className="mt-2 text-muted">Wij hebben (nog) geen partners.</p>}
         </>
       )}
-      <p className="mt-6">
-        Heeft dit je geholpen?{' '}
-        {isPlaceholder(BUSINESS.donationUrl) ? (
-          'Steun dit project met een vrijwillige bijdrage.'
-        ) : (
-          <a href={BUSINESS.donationUrl} rel="noopener">
+      {!isPlaceholder(donationUrl) && (
+        <p className="mt-6">
+          Heeft dit je geholpen?{' '}
+          <a href={donationUrl} rel="noopener">
             Steun dit project met een vrijwillige bijdrage.
           </a>
-        )}
-      </p>
+        </p>
+      )}
     </section>
   );
 }

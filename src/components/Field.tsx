@@ -21,7 +21,7 @@ export function Field({
   /** A unit shown after the field, e.g. "kWh". */
   suffix?: string;
 }) {
-  const describedBy = error ? `${id}-hint ${id}-error` : `${id}-hint`;
+  const describedBy = [`${id}-hint`, suffix && `${id}-unit`, error && `${id}-error`].filter(Boolean).join(' ');
   return (
     <div className="mt-4">
       <label htmlFor={id} className="block font-semibold">
@@ -30,7 +30,7 @@ export function Field({
       <p id={`${id}-hint`} className="text-muted">
         {hint}
       </p>
-      <div className="mt-1 flex items-center gap-2">
+      <div className="mt-1 flex flex-wrap items-center gap-2">
         <input
           id={id}
           name={id}
@@ -43,7 +43,7 @@ export function Field({
           aria-invalid={error ? true : undefined}
           className="min-h-11 w-40 max-w-full rounded border-2 border-current bg-page px-3 py-2"
         />
-        {suffix && <span aria-hidden="true">{suffix}</span>}
+        {suffix && <span id={`${id}-unit`}>{suffix}</span>}
       </div>
       {error && (
         <p id={`${id}-error`} className="mt-1 font-semibold text-error">

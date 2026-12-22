@@ -40,10 +40,9 @@ describe('NextStep', () => {
     expect(out).toContain('Je hoeft nu niets te kopen of af te sluiten.');
   });
 
-  it('shows the donation line without a link while the donation URL is a placeholder', () => {
-    const out = html(<NextStep best="niets" partners={[]} tenant={{ referralsOn: true }} />);
-    const line = out.slice(out.indexOf('Heeft dit je geholpen?'));
-    expect(line).toContain('Steun dit project met een vrijwillige bijdrage.');
-    expect(line.slice(0, line.indexOf('</p>'))).not.toContain('<a');
+  it('asks for a contribution only when there is a link to give one', () => {
+    const at = (donationUrl: string) => html(<NextStep best="niets" partners={[]} tenant={{ referralsOn: true }} donationUrl={donationUrl} />);
+    expect(at('{{DONATIE_URL}}')).not.toContain('bijdrage');
+    expect(at('https://example.com/doneer')).toContain('<a href="https://example.com/doneer" rel="noopener">Steun dit project met een vrijwillige bijdrage.</a>');
   });
 });
