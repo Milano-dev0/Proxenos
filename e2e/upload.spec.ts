@@ -21,8 +21,8 @@ async function openUpload(page: Page) {
   await open(page);
   await page.getByLabel('Bestand van mijn slimme meter').check();
 }
-async function choose(page: Page, content: string) {
-  await page.getByLabel('Bestand van je slimme meter').setInputFiles(file(content));
+async function choose(page: Page, content: string, name?: string) {
+  await page.getByLabel('Bestand van je slimme meter').setInputFiles(file(content, name));
 }
 
 test('a P1 file gives an answer; nothing about it leaves the device', async ({ page }) => {
@@ -47,6 +47,8 @@ test('a P1 file gives an answer; nothing about it leaves the device', async ({ p
   await calculate(page);
   await expectResult(page);
   await expect(page.getByText('Berekend met de gegevens uit je eigen bestand.')).toBeVisible();
+  // the file button itself must not say that no file was chosen
+  expect(await page.locator('#csvFile').evaluate((el: HTMLInputElement) => el.files?.[0]?.name)).toBe('meter.csv');
 
   expect(requests.length).toBeGreaterThan(0); // the reader and the price data did load
   expect(requests.filter((r) => r.startsWith('SUSPICIOUS'))).toEqual([]);
@@ -110,10 +112,9 @@ test('the calculation uses what is on screen: a newer file, a refused file, or t
 
   await page.getByLabel('Bestand van mijn slimme meter').check();
   await choose(page, days);
-  await expect(status(page)).toContainText('2.920 kWh');
+  await expect(status(page)).toContainText('Van het net: 2.920 kWh');
   await choose(page, quarters);
-  await expect(status(page)).not.toContainText('2.920 kWh');
-  await expect(status(page)).toContainText('Gelezen');
+  await expect(status(page)).toContainText('Van het net: 3.241 kWh');
   await calculate(page);
   await expect(page.getByText('Berekend met de gegevens uit je eigen bestand.')).toBeVisible();
   const card = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Dynamisch contract' }) });
@@ -124,6 +125,9 @@ test('the calculation uses what is on screen: a newer file, a refused file, or t
   await calculate(page);
   await expect(page.getByRole('link', { name: /Kies eerst het bestand/ })).toBeVisible();
   await expect(page.getByLabel('Bestand van je slimme meter')).toBeFocused();
+  await choose(page, quarters); // a good file takes the complaint away
+  await expect(status(page)).toContainText('Gelezen');
+  await expect(page.getByText(/Kies eerst het bestand/)).toHaveCount(0);
 
   await page.getByLabel('Mijn jaarafrekening').check();
   await calculate(page);
@@ -140,7 +144,7 @@ for (const [name, content, text] of [
   test(`a file that is ${name}: accessible and no sideways scrolling at 320 px @a11y`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await openUpload(page);
-    await choose(page, content);
+    await choose(page, content, 'P1e_export_van_mijn_slimme_meter_2025-12-01_2026-11-30_kwartier.csv');
     await expect(status(page)).toContainText(text);
     expect(await seriousViolations(page)).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);

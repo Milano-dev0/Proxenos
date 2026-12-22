@@ -9,7 +9,7 @@ export type Upload =
   | { state: 'error'; name: string; problem: Problem };
 
 /** Problems that choosing other columns can solve. */
-const COLUMN_PROBLEMS: Problem[] = ['no-time', 'no-numbers', 'implausible'];
+const COLUMN_PROBLEMS: Problem[] = ['no-time', 'no-numbers', 'same-column', 'double-times', 'implausible'];
 
 export function readColumns(name: string, table: Table, columns: Columns): Upload {
   const r = toUsage(table, columns);

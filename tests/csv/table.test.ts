@@ -37,6 +37,10 @@ describe('detect: the known HomeWizard layouts', () => {
     expect(detect(t)).toEqual({ format: 'unknown', columns: { time: 0, imp: [1], exp: [2] } });
   });
 
+  it('proposes only the total when the file has one next to the tariffs', () => {
+    expect(detected(two('time,Verbruik totaal,Verbruik normaal,Verbruik dal,Teruglevering')).columns).toEqual({ time: 0, imp: [1], exp: [4] });
+  });
+
   it('proposes nothing it cannot recognise', () => {
     expect(detect(readTable('a;b;c\nx;1-1-2026 00:00;2\ny;1-1-2026 01:00;2')!)).toEqual({ format: 'unknown', columns: { time: 1, imp: [], exp: [] } });
   });
@@ -51,6 +55,18 @@ describe('readTable', () => {
     const t = readTable('\uFEFFExport van mijn meter\r\n\r\nDatum\tLevering\tTeruglevering\r\n1-1-2026 00:00\t1\t2\r\n\r\n1-1-2026 01:00\t1\t2\r\n')!;
     expect(t.header).toEqual(['Datum', 'Levering', 'Teruglevering']);
     expect(t.rows).toHaveLength(2);
+  });
+
+  it('is not misled by dates above the header', () => {
+    const t = readTable('Export gemaakt op;22-12-2026\nPeriode vanaf;1-1-2026\nDatum;Levering;Teruglevering\n1-1-2026 00:00;1;2\n1-1-2026 01:00;1;2\n1-1-2026 02:00;1;2')!;
+    expect(t.header).toEqual(['Datum', 'Levering', 'Teruglevering']);
+    expect(t.rows).toHaveLength(3);
+  });
+
+  it('joins a date column and a time column', () => {
+    const t = readTable('Datum;Tijd;Verbruik\n1-1-2026;00:00;1\n1-1-2026;00:15;2\n1-1-2026;00:30;2')!;
+    expect(t.rows.map((r) => r[0])).toEqual(['1-1-2026 00:00', '1-1-2026 00:15', '1-1-2026 00:30']);
+    expect(detect(t).columns).toEqual({ time: 0, imp: [2], exp: [] });
   });
 
   it('names the columns when there is no header', () => {
@@ -94,6 +110,8 @@ describe('parseStamp', () => {
   it.each([
     ['2026-07-01', { y: 2026, m: 7, d: 1, min: 0, offsetMin: null }],
     ['2026-07-01 00:15', { y: 2026, m: 7, d: 1, min: 15, offsetMin: null }],
+    ['2026/07/01 00:15', { y: 2026, m: 7, d: 1, min: 15, offsetMin: null }],
+    ['2026-07-01 24:00', { y: 2026, m: 7, d: 1, min: 1440, offsetMin: null }], // the end of the day
     ['31-12-2025 23:45', { y: 2025, m: 12, d: 31, min: 1425, offsetMin: null }],
     ['1/2/2026 9:30:00', { y: 2026, m: 2, d: 1, min: 570, offsetMin: null }],
     ['2026-07-01T00:15:00+02:00', { y: 2026, m: 7, d: 1, min: 15, offsetMin: 120 }],

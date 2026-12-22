@@ -33,6 +33,9 @@ export const PROBLEM_TEXT: Record<Problem, string> = {
   'gas-water': 'Dit bestand gaat over gas of water. Exporteer de grafiek van je stroom.',
   'no-time': 'We vinden geen datum en tijd. Kies de kolom met de tijd.',
   'no-numbers': 'We vinden geen getallen in de gekozen kolommen. Kies andere kolommen.',
+  'same-column': 'Je hebt een kolom twee keer gekozen. Kies elke kolom maar één keer.',
+  'double-times':
+    'Veel regels in dit bestand hebben dezelfde tijd. Kies een andere kolom voor de tijd, of een bestand met één regel per tijdstip.',
   'too-coarse': 'In dit bestand staat minder dan één stand per dag. Kies een export per 15 minuten of per dag.',
   'too-short':
     'In dit bestand staat minder dan een jaar. We hebben een heel jaar nodig, omdat zomer en winter erg verschillen. ' +

@@ -66,7 +66,10 @@ export default function Calculator() {
     }
   };
 
-  const listed = byFormOrder(errors);
+  // a good file answers "choose a file first" at once; the other errors wait for the next click
+  const shown = { ...errors };
+  if (upload?.state === 'ok') delete shown.csvFile;
+  const listed = byFormOrder(shown);
   return (
     <div data-ready={ready || undefined}>
       {listed.length > 0 && (
@@ -83,7 +86,7 @@ export default function Calculator() {
       )}
       <QuickForm
         form={form}
-        errors={errors}
+        errors={shown}
         onChange={(p) => setForm((f) => ({ ...f, ...p }))}
         upload={upload}
         onUpload={setUpload}

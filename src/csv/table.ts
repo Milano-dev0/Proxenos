@@ -23,7 +23,7 @@ export interface Stamp {
   offsetMin: number | null;
 }
 
-const STAMP = /^(?:(\d{4})-(\d{1,2})-(\d{1,2})|(\d{1,2})[-/](\d{1,2})[-/](\d{4}))(?:[T ]+(\d{1,2}):(\d{2})(?::\d{2}(?:\.\d+)?)? ?(Z|[+-]\d{2}:?\d{2})?)?$/;
+const STAMP = /^(?:(\d{4})[-/](\d{1,2})[-/](\d{1,2})|(\d{1,2})[-/](\d{1,2})[-/](\d{4}))(?:[T ]+(\d{1,2}):(\d{2})(?::\d{2}(?:\.\d+)?)? ?(Z|[+-]\d{2}:?\d{2})?)?$/;
 
 /** Dates are year-month-day or day-month-year; never month first, this is a Dutch tool. */
 export function parseStamp(cell: string): Stamp | null {
@@ -31,7 +31,8 @@ export function parseStamp(cell: string): Stamp | null {
   if (!p) return null;
   const [y, m, d] = p[1] ? [+p[1], +p[2], +p[3]] : [+p[6], +p[5], +p[4]];
   const [h, min] = [+(p[7] ?? 0), +(p[8] ?? 0)];
-  if (m < 1 || m > 12 || d < 1 || d > new Date(Date.UTC(y, m, 0)).getUTCDate() || h > 23 || min > 59) return null;
+  if (m < 1 || m > 12 || d < 1 || d > new Date(Date.UTC(y, m, 0)).getUTCDate() || min > 59) return null;
+  if (h > 23 && !(h === 24 && min === 0)) return null; // 24:00 is the end of the day
   const z = p[9];
   const offsetMin = !z ? null : z === 'Z' ? 0 : (z[0] === '-' ? -1 : 1) * (+z.slice(1, 3) * 60 + +z.slice(-2));
   return { y, m, d, min: h * 60 + min, offsetMin };
@@ -43,24 +44,38 @@ export function readTable(text: string): Table | null {
   const top = text.split('\n', 10).join('\n');
   const delimiter = [';', '\t'].find((c) => top.includes(c)) ?? ',';
   const all = Papa.parse<string[]>(text.replace(/^\uFEFF/, ''), { delimiter, skipEmptyLines: 'greedy' }).data;
-  const first = all.findIndex((r) => r.some((c) => parseStamp(c)));
+  // the data starts where a time is followed by more times below it, not at a loose date above the header
+  const first = all.findIndex((r, i) => {
+    const time = timeColumn(r);
+    const below = all.slice(i + 1, i + 3);
+    return time >= 0 && below.length > 0 && below.every((b) => parseStamp(b[time] ?? ''));
+  });
   if (first < 0) return null;
-  const rows = all.slice(first);
-  const time = timeColumn(rows[0]);
-  if (!rows.slice(1).some((r) => parseStamp(r[time] ?? ''))) return null;
+  const rows = joinDateAndTime(all.slice(first));
   const names = first > 0 ? all[first - 1] : [];
   return { header: rows[0].map((_, i) => names[i]?.trim() || `Kolom ${i + 1}`), rows };
 }
 
 const timeColumn = (row: string[]) => row.findIndex((c) => parseStamp(c));
 
+/** A file with the date in one column and the time in another: put both in the date column. */
+function joinDateAndTime(rows: string[][]): string[][] {
+  const date = timeColumn(rows[0]);
+  const time = rows[0].findIndex((c) => /^\s*\d{1,2}:\d{2}(:\d{2})?\s*$/.test(c));
+  if (time < 0 || rows[0][date].includes(':')) return rows;
+  return rows.map((r) => r.map((c, i) => (i === date ? `${c.trim()} ${r[time]?.trim() ?? ''}` : c)));
+}
+
 const EXPORT = /export|terug|feed|retour|injectie/i;
 const IMPORT = /import|verbruik|levering|afname|consum/i;
 const NOT_ENERGY = /max w|gas|water|m3|m³|€|eur|kosten|cost|prijs|price/i;
 
 export function detect({ header, rows }: Table): { format: Format; columns: Columns } {
-  const pick = (test: (h: string) => boolean) =>
-    header.flatMap((h, i) => (!NOT_ENERGY.test(h) && test(h) ? [i] : [])).slice(0, 2); // at most two tariffs
+  const pick = (test: (h: string) => boolean) => {
+    const found = header.flatMap((h, i) => (!NOT_ENERGY.test(h) && test(h) ? [i] : []));
+    const sum = found.find((i) => /tota/i.test(header[i]));
+    return sum === undefined ? found.slice(0, 2) : [sum]; // two tariffs, or their total
+  };
   const columns = { time: timeColumn(rows[0]), imp: pick((h) => IMPORT.test(h) && !EXPORT.test(h)), exp: pick((h) => EXPORT.test(h)) };
   const has = (re: RegExp) => header.some((h) => re.test(h));
   let format: Format = 'unknown';

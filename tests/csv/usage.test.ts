@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { detect, readTable } from '../../src/csv/table';
 import { toUsage, type Usage } from '../../src/csv/usage';
 import { amsterdamOffsetMin, slotIndex, type Series } from '../../src/engine/time';
-import { localTime, makeCsv, midnight, type MakeOptions } from './make';
+import { localTime, makeCsv, midnight, P1_HEADER, type MakeOptions } from './make';
 
 const parse = (text: string) => {
   const t = readTable(text)!;
@@ -70,6 +70,19 @@ describe('meter readings', () => {
     expect(max(imp)).toBeLessThan(0.2);
   });
 
+  it('reads a daily file as the app writes it now: 00:00 in the time, wattage columns, empty rows before the first reading', () => {
+    const rows = makeCsv({ from: '2025-11-01', days: 396, stepMin: 1440, imp: () => 8 }).trim().split('\n').slice(1);
+    const csv = [
+      `${P1_HEADER},L1 max W,L2 max W,L3 max W`,
+      '2025-10-31 00:00,,,,,,,',
+      ...rows.map((l) => `${l.replace(',', ' 00:00,')},2623,2091,-12`),
+    ];
+    const u = usage(csv.join('\n'));
+    expect(u.measured.resolution).toBe('day');
+    expect(u.gapDays).toBe(0);
+    expect(Math.abs(u.importKwh - 365 * 8)).toBeLessThan(1);
+  });
+
   it('uses the last 12 months of a longer file', () => {
     const u = usage(makeCsv({ from: '2024-12-01', days: 730, stepMin: 1440, imp: (i) => (i < 364 ? 20 : 8) }));
     expect(u.measured.firstLocalDate).toBe('2025-11-30');
@@ -105,6 +118,14 @@ describe('meter readings', () => {
     expect(min(imp)).toBeGreaterThanOrEqual(0);
     expect(max(imp)).toBeLessThan(0.2);
     expect(max(exp)).toBeLessThan(0.2);
+  });
+
+  it.each([1, 2])('%i readings of zero in between are faults, not a new meter', (n) => {
+    const at = yearCsv.split('\n').findIndex((l) => l.startsWith('2026-05-10 12:00'));
+    const csv = yearCsv.split('\n').map((l, i) => (i >= at && i < at + n ? `${l.slice(0, 16)},0,0,0,0` : l));
+    const u = usage(csv.join('\n'));
+    expect(u.importKwh).toBeCloseTo(3504, 0);
+    expect(max(u.measured.imp)).toBeLessThan(0.2);
   });
 
   it('an export register that never moves means no feed-in', () => {
@@ -156,6 +177,30 @@ describe('usage per interval', () => {
     expect(usage(csv).exportKwh).toBe(0);
   });
 
+  it.each<[string, number]>([['hour', 60], ['quarter', 15]])('rows per %s that are labelled up to 24:00', (_, stepMin) => {
+    const upTo24 = (t: number) => {
+      const end = localTime(t + stepMin * 60_000);
+      return end.endsWith('00:00') ? `${localTime(t).slice(0, 10)} 24:00` : end;
+    };
+    const u = usage(intervals(upTo24, undefined, stepMin));
+    const startLabelled = usage(intervals(localTime, undefined, stepMin));
+    expect([u.from, u.to, u.gapDays]).toEqual(['2025-12-01', '2026-11-30', 0]);
+    expect(largestDifference(u.measured.imp, startLabelled.measured.imp)).toBeLessThan(1e-9); // same energy, same quarter
+  });
+
+  it('reads an empty feed-in cell as zero', () => {
+    const u = usage(intervals(localTime, undefined, 60).replaceAll(/,0$/gm, ','));
+    expect(u.exportKwh).toBeCloseTo(4 * 0.4 * 365, 0);
+    expect(u.gapDays).toBe(0);
+  });
+
+  it('empty rows in the hour the clock skips do not move the summer', () => {
+    const lines = intervals(localTime).split('\n');
+    const at = lines.findIndex((l) => l.startsWith('2026-03-29 03:00'));
+    lines.splice(at, 0, ...['00', '15', '30', '45'].map((m) => `2026-03-29 02:${m},,`));
+    expect(largestDifference(local.exp, usage(lines.join('\n')).measured.exp)).toBeLessThan(1e-9);
+  });
+
   it('converts Wh', () => {
     const csv = intervals(localTime, 'time,Import (Wh),Export (Wh)').split('\n').map((l, i) => {
       const [t, a, b] = l.split(',');
@@ -173,6 +218,19 @@ describe('refuses', () => {
     expect(problem(filter(yearCsv, (l) => l < '2026-05-01' || l >= '2026-06-10'))).toBe('gaps'));
   it('accepts a year with 20 days missing', () =>
     expect(problem(filter(yearCsv, (l) => l < '2026-05-01' || l >= '2026-05-21'))).toBeNull());
+  it('a year in which the same hour is missing every day, without hanging', () => {
+    const csv = filter(intervals((t) => new Date(t).toISOString()), (l) => l.slice(11, 13) !== '03');
+    expect(problem(csv)).toBe('gaps');
+  });
+  it('several rows for the same time', () => {
+    const [header, ...rows] = intervals(localTime, undefined, 60).split('\n');
+    expect(problem([header, ...rows.flatMap((r) => [r, r])].join('\n'))).toBe('double-times');
+  });
+  it('the same column twice', () => {
+    const t = readTable(intervals(localTime, undefined, 60))!;
+    expect(toUsage(t, { ...columns, imp: [1, 1] })).toEqual({ ok: false, problem: 'same-column' });
+    expect(toUsage(t, { ...columns, exp: [1] })).toEqual({ ok: false, problem: 'same-column' });
+  });
   it('one reading per month', () => {
     const rows = Array.from({ length: 13 }, (_, i) => `2025-${String((i % 12) + 1).padStart(2, '0')}-01,${100 + i * 200},${i}`.replace('2025', i > 11 ? '2026' : '2025'));
     expect(problem(['time,Import kWh,Export kWh', ...rows].join('\n'))).toBe('too-coarse');
@@ -180,15 +238,16 @@ describe('refuses', () => {
   it('no time column', () => {
     const t = readTable(intervals(localTime))!;
     expect(toUsage(t, { ...columns, time: -1 })).toEqual({ ok: false, problem: 'no-time' });
-    expect(toUsage(t, { ...columns, time: 1 })).toEqual({ ok: false, problem: 'no-time' });
+    expect(toUsage(t, { time: 1, imp: [2], exp: [] })).toEqual({ ok: false, problem: 'no-time' });
   });
   it('no import column, or one without numbers', () => {
     const t = readTable(intervals(localTime))!;
     expect(toUsage(t, { ...columns, imp: [] })).toEqual({ ok: false, problem: 'no-numbers' });
-    expect(toUsage(t, { ...columns, imp: [0] })).toEqual({ ok: false, problem: 'no-numbers' });
+    expect(problem('time,import\n2026-01-01 00:00,veel\n2026-01-01 00:15,weinig')).toBe('no-numbers');
   });
   it('totals no household has: nothing, far too much, or negative usage', () => {
     expect(problem(makeCsv({ ...year, imp: () => 0 }))).toBe('implausible');
+    expect(problem(makeCsv({ ...year, stepMin: 1440, imp: () => 0.008 }))).toBe('implausible'); // 3 kWh: 12.345 read as 12 kWh
     expect(problem(makeCsv({ ...year, imp: () => 4 }))).toBe('implausible'); // 140,160 kWh
     expect(problem(intervals(localTime).replaceAll(',0.05,', ',-0.05,'))).toBe('implausible');
   });

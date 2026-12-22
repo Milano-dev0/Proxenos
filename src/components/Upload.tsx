@@ -74,9 +74,11 @@ export function Upload({ upload, error, onUpload }: { upload: MeterFile | null; 
           id="csvFile"
           type="file"
           accept=".csv,.txt,text/csv,text/plain"
+          onClick={(e) => {
+            e.currentTarget.value = ''; // so choosing the same file again counts as a change
+          }}
           onChange={(e) => {
             const file = e.target.files?.[0];
-            e.target.value = ''; // so choosing the same file again works
             if (file) void start(readFile(file));
           }}
           aria-describedby={error ? 'csvFile-hint csvFile-error csvFile-status' : 'csvFile-hint csvFile-status'}
@@ -88,7 +90,7 @@ export function Upload({ upload, error, onUpload }: { upload: MeterFile | null; 
             {error}
           </p>
         )}
-        {upload && <p className="mt-2">Bestand: {upload.name}</p>}
+        {upload && <p className="mt-2 wrap-anywhere">Bestand: {upload.name}</p>}
         <p id="csvFile-status" role="status" ref={status} tabIndex={-1} className={`mt-2 font-semibold ${problem && !error ? 'text-error' : ''}`}>
           {text}
         </p>
