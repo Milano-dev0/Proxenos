@@ -1,7 +1,8 @@
 ---
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import '../styles/global.css';
-import { BUSINESS, isPlaceholder, missingBusinessDetails } from '../config/business';
+import BusinessFacts from '../components/BusinessFacts.astro';
+import { missingBusinessDetails } from '../config/business';
 
 interface Props {
   title: string;
@@ -10,7 +11,6 @@ interface Props {
 const { title, description } = Astro.props;
 const missing = missingBusinessDetails().length > 0;
 const commit = process.env.WORKERS_CI_COMMIT_SHA; // set by Cloudflare's build only
-const show = (v: string) => (isPlaceholder(v) ? '(nog in te vullen)' : v);
 ---
 
 <html lang="nl">
@@ -46,14 +46,7 @@ const show = (v: string) => (isPlaceholder(v) ? '(nog in te vullen)' : v);
     <footer class="bg-card">
       <div class="mx-auto max-w-3xl px-4 py-6 text-muted">
         <h2 class="text-base font-semibold">Bedrijfsgegevens</h2>
-        <dl class="grid grid-cols-[auto_1fr] gap-x-4">
-          <dt>Naam</dt><dd>{show(BUSINESS.name)}</dd>
-          <dt>Adres</dt><dd>{show(BUSINESS.address)}</dd>
-          <dt>E-mail</dt><dd>{isPlaceholder(BUSINESS.email) ? show(BUSINESS.email) : <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a>}</dd>
-          <dt>Telefoon</dt><dd>{isPlaceholder(BUSINESS.phone) ? show(BUSINESS.phone) : <a href={`tel:${BUSINESS.phone.replace(/[^+\d]/g, '')}`}>{BUSINESS.phone}</a>}</dd>
-          <dt>KvK-nummer</dt><dd>{show(BUSINESS.kvk)}</dd>
-          <dt>Btw-id</dt><dd>{show(BUSINESS.vatId)}</dd>
-        </dl>
+        <BusinessFacts />
         <nav aria-label="Over deze site" class="mt-4">
           <ul class="flex flex-wrap gap-x-4">
             <li><a href="/contract" class="inline-block py-3">Check je contract</a></li>
