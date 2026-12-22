@@ -84,6 +84,45 @@ test('a link also works in a tab that is already open, and other # links change 
   expect(new URL(page.url()).hash).toBe('');
 });
 
+test('an assumption from a link is on screen before you calculate, and a wrong one can be corrected', async ({ page }) => {
+  await page.goto('/bereken#v=1&edits.roundTrip=20&washKwh=1,4');
+  await page.locator('[data-ready]').waitFor();
+  await expect(page.getByText(/eigen waarden.*rendement van de batterij, verbruik per wasbeurt/i)).toBeVisible();
+  const field = page.getByLabel('Rendement van de batterij');
+  await expect(field).toHaveValue('20');
+  await expect(page.getByLabel('Verbruik per wasbeurt')).toHaveValue('1,4');
+  await fillReference(page);
+  await button(page, 'Bereken').click();
+  await expect(field).toBeFocused();
+  await field.fill(''); // emptying it must not take the field away
+  await field.fill('90');
+  await button(page, 'Bereken').click();
+  await expectResult(page);
+  await expect(page.getByLabel('Rendement van de batterij')).toHaveCount(1);
+});
+
+test('a link opened during a calculation does not get the result of the old numbers', async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((r) => (release = r));
+  await page.context().route('**/data/*.json', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await open(page);
+  await fillReference(page);
+  await button(page, 'Bereken').click();
+  await expect(verdict(page)).toContainText('Bezig');
+  await page.evaluate(() => (location.hash = 'v=1&importNormal=9000'));
+  await expect(normal(page)).toHaveValue('9000');
+  await expect(verdict(page)).toHaveText('');
+  const loaded = page.waitForResponse('**/data/*.json').catch(() => null); // the worker's own request may not show up here
+  release();
+  await Promise.race([loaded, page.waitForTimeout(1000)]);
+  await page.waitForTimeout(1500);
+  await expect(verdict(page)).toHaveText('');
+  await expect(page.getByRole('heading', { name: 'Alle opties' })).toHaveCount(0);
+});
+
 test('without access to the clipboard you can copy the link yourself', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
   await open(page);

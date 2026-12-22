@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What was typed, as readable text: 'v=1&importNormal=1637&…'. Saved on the device or put after the # of a link.
-// Only fields that differ from the defaults; never the meter file, or that one was used.
+// Every field of the form, also one that equals our default: a later default must not change saved numbers.
+// Never the meter file, or that one was used.
 // A link can come from anyone, so reading accepts known fields with a fitting value and nothing else.
 import { GRID_OPERATORS } from '../config/tariffs-2027';
 import { defaultForm, type EditKey, type FormState } from './form';
@@ -15,10 +16,9 @@ const CHOICES: Partial<Record<keyof FormState, string[]>> = {
 };
 
 export function toText({ edits, ...form }: FormState): string {
-  const defaults = defaultForm();
   const out = new URLSearchParams({ v: '1' });
-  for (const [key, value] of Object.entries(form) as [Exclude<keyof FormState, 'edits'>, string | boolean][]) {
-    if (key !== 'source' && value !== defaults[key]) out.set(key, typeof value === 'boolean' ? String(Number(value)) : value);
+  for (const [key, value] of Object.entries(form)) {
+    if (key !== 'source') out.set(key, typeof value === 'boolean' ? String(Number(value)) : value);
   }
   for (const [key, value] of Object.entries(edits)) if (value) out.set(`edits.${key}`, value);
   return out.toString();

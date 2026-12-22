@@ -17,10 +17,15 @@ const filled: FormState = {
 
 describe('the text for saving and sharing', () => {
   it('gives back exactly what was typed', () => expect(fromText(toText(filled))).toEqual(filled));
-  it('holds only what differs from the defaults', () => expect(toText(defaultForm())).toBe('v=1'));
-  it('is readable', () => expect(toText({ ...defaultForm(), importNormal: '1637' })).toBe('v=1&importNormal=1637'));
+  it('is readable', () => expect(toText({ ...defaultForm(), importNormal: '1637' })).toMatch(/^v=1&importNormal=1637&/));
+  it('also holds what equals our default today: a later default must not change saved numbers', () => {
+    const given = new URLSearchParams(toText(defaultForm()));
+    const fields = Object.keys(defaultForm()).filter((k) => k !== 'source' && k !== 'edits');
+    expect([...given.keys()].sort()).toEqual(['v', ...fields].sort());
+    expect(given.get('normalPerKwh')).toBe('0,27');
+  });
   it('never says that a file was used', () => expect(toText({ ...filled, source: 'bestand' })).toBe(toText(filled)));
-  it('leaves out an emptied assumption', () => expect(toText({ ...defaultForm(), edits: { roundTrip: '' } })).toBe('v=1'));
+  it('leaves out an emptied assumption', () => expect(toText({ ...defaultForm(), edits: { roundTrip: '' } })).not.toContain('edits'));
 
   it.each(['', '#', '#importNormal', '#inhoud', '#v=2&kWp=4', 'kWp=4'])('is not found in "%s"', (t) => expect(fromText(t)).toBeNull());
 

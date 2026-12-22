@@ -29,17 +29,19 @@ function Source({ s }: { s: Sourced<unknown> }) {
   );
 }
 
-export function Assumptions({ form, errors, onEdit, result }: {
+export function Assumptions({ form, errors, onEdit, result, open }: {
   form: FormState;
   errors: FieldErrors;
   onEdit: (key: AssumptionKey, value: string) => void;
   result?: CalcResult;
+  /** Show the fields at once instead of behind the title. */
+  open?: boolean;
 }) {
   const valueOf = (k: AssumptionKey) => (k === 'washKwh' || k === 'dishKwh' ? form[k] : (form.edits[k] ?? ''));
   const idOf = (k: AssumptionKey) => (k === 'washKwh' || k === 'dishKwh' ? k : (`edits.${k}` as const));
 
   return (
-    <details className="mt-8">
+    <details open={open} className="mt-8">
       <summary className="min-h-11 cursor-pointer py-2 text-xl font-bold">Alle aannames bekijken en aanpassen</summary>
       <p className="mt-2">Laat een veld leeg om met onze waarde te rekenen. Vul je eigen waarde in als je die weet.</p>
       {ITEMS.map((it) => (
