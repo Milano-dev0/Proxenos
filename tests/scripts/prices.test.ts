@@ -132,6 +132,39 @@ describe('checkPrices', () => {
     f.centsPerMwh[5] = -50_001;
     expect(checkPrices(f)).not.toEqual([]);
   });
+  it('rejects a year whose average cannot be right', () => {
+    expect(checkPrices({ ...clean(), centsPerMwh: Array(SLOTS).fill(0) }).join()).toMatch(/average/);
+    expect(checkPrices({ ...clean(), centsPerMwh: Array(SLOTS).fill(80_000) }).join()).toMatch(/average/);
+  });
+
+  describe('against the file it replaces', () => {
+    /** The price of a real date: the same date has the same price in every file, whatever its period. */
+    const file = (from: string, to: string, shift = 0): PriceFile => {
+      const [y, m] = from.split('-').map(Number);
+      const centsPerMwh = Array.from({ length: SLOTS }, (_, i) => {
+        const year = i >= slotIndex(m, 1, 0) ? y : y + 1;
+        return 5000 + (((i + shift + SLOTS) % SLOTS) * 37 + year * 101) % 7919;
+      });
+      return { ...clean(), from, to, centsPerMwh };
+    };
+    const old = file('2025-12-01', '2026-12-01');
+
+    it('accepts the next month, a repeat of the same month and a file from over a year later', () => {
+      expect(checkPrices(file('2026-01-01', '2027-01-01'), old)).toEqual([]);
+      expect(checkPrices(old, old)).toEqual([]);
+      expect(checkPrices(file('2027-01-01', '2028-01-01', 4), old)).toEqual([]); // nothing in common to compare
+    });
+    it('accepts a few corrected days', () => {
+      const f = file('2026-01-01', '2027-01-01');
+      for (let i = 0; i < 3 * 96; i++) f.centsPerMwh[slotIndex(5, 10, 0) + i] += 1;
+      expect(checkPrices(f, old)).toEqual([]);
+    });
+    it('rejects prices that moved by an hour, also when only one month overlaps', () => {
+      expect(checkPrices(file('2026-01-01', '2027-01-01', 4), old).join()).toMatch(/differ/);
+      expect(checkPrices(file('2026-11-01', '2027-11-01', 4), old).join()).toMatch(/differ/);
+    });
+  });
+
   it('rejects more than 3 filled days', () => {
     expect(checkPrices({ ...clean(), filledDays: ['a', 'b', 'c', 'd'] })).not.toEqual([]);
   });

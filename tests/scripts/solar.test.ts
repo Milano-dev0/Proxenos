@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { parsePvgisTime, toLocalYear } from '../../scripts/lib/solar';
-import { SLOTS, SLOTS_PER_DAY, slotIndex } from '../../src/engine/time';
+import { checkSolar, parsePvgisTime, toLocalYear } from '../../scripts/lib/solar';
 
 const H = 3_600_000;
 
@@ -22,40 +21,20 @@ describe('PVGIS conversion', () => {
   });
 });
 
-const file = 'public/data/solar.json';
-describe.skipIf(!existsSync(file))('committed solar profiles', () => {
-  const f = existsSync(file)
-    ? (JSON.parse(readFileSync(file, 'utf8')) as { whPerKwp: Record<string, number[]> })
-    : { whPerKwp: {} };
+describe('checkSolar', () => {
+  const real = () => (JSON.parse(readFileSync('public/data/solar.json', 'utf8')) as { whPerKwp: Record<string, number[]> }).whPerKwp;
 
-  it('has four orientations of 35,040 non-negative integers', () => {
-    expect(Object.keys(f.whPerKwp).sort()).toEqual(['east', 'eastWest', 'south', 'west']);
-    for (const v of Object.values(f.whPerKwp)) {
-      expect(v).toHaveLength(SLOTS);
-      expect(v.every((x) => Number.isInteger(x) && x >= 0)).toBe(true);
-    }
-  });
+  it('accepts the committed profiles', () => expect(checkSolar(real())).toEqual([]));
 
-  it('peaks around solar noon in local time in summer (catches a clock error of an hour)', () => {
-    const south = f.whPerKwp.south;
-    let energy = 0;
-    let weighted = 0;
-    for (let d = slotIndex(6, 1, 0) / SLOTS_PER_DAY; d < slotIndex(8, 1, 0) / SLOTS_PER_DAY; d++) {
-      for (let q = 0; q < SLOTS_PER_DAY; q++) {
-        const e = south[d * SLOTS_PER_DAY + q];
-        energy += e;
-        weighted += e * (q * 15 + 7.5); // middle of the quarter, minutes
-      }
-    }
-    const meanMin = weighted / energy;
-    // solar noon in De Bilt is about 13:40 CEST; PVGIS centres each hourly value on HH:11 UTC
-    expect(meanMin).toBeGreaterThan(13 * 60 + 25);
-    expect(meanMin).toBeLessThan(13 * 60 + 55);
-  });
-
-  it('yields a plausible yearly amount for south', () => {
-    const kwh = f.whPerKwp.south.reduce((a, b) => a + b, 0) / 1000;
-    expect(kwh).toBeGreaterThan(850);
-    expect(kwh).toBeLessThan(1100);
+  it.each<[string, (w: Record<string, number[]>) => Record<string, number[]>, RegExp]>([
+    ['a missing orientation', ({ south, east, west }) => ({ south, east, west }), /eastWest/],
+    ['a short profile', (w) => ({ ...w, east: w.east.slice(1) }), /east: .*35039/],
+    ['a negative value', (w) => ({ ...w, west: w.west.map((v, i) => (i === 7 ? -1 : v)) }), /west: .*slot 7/],
+    ['half the yield', (w) => ({ ...w, south: w.south.map((v) => Math.round(v / 2)) }), /south: .*kWh/],
+    ['twice the yield', (w) => ({ ...w, eastWest: w.eastWest.map((v) => v * 2) }), /eastWest: .*kWh/],
+    // solar noon in De Bilt is about 13:40 CEST
+    ['a clock that is an hour off', (w) => ({ ...w, south: [...w.south.slice(4), 0, 0, 0, 0] }), /south: .*12:\d\d/],
+  ])('names %s', (_, change, message) => {
+    expect(checkSolar(change(real())).join('; ')).toMatch(message);
   });
 });

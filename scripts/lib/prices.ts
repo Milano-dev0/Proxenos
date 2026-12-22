@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Pure helpers for scripts/fetch-prices.ts: periods, quarter-hours, gap filling, file format and checks.
-import { SLOTS, toLocalGrid } from '../../src/engine/time';
+import { DAYS, SLOTS, SLOTS_PER_DAY, slotIndex, toLocalGrid } from '../../src/engine/time';
 
 const Q = 900_000;
 const TZ = 'Europe/Amsterdam';
@@ -96,13 +96,35 @@ export function toPriceFile(points: { utcMs: number; value: number }[], meta: { 
   };
 }
 
-/** Problems that must stop the monthly refresh; empty when the file is fine. */
-export function checkPrices(f: PriceFile): string[] {
+const MAX_CHANGED = 3 * SLOTS_PER_DAY; // as many days as may be filled in
+
+/** Quarter-hours of the dates that both files cover, but with another price. */
+function changedSlots(f: PriceFile, previous: PriceFile): number {
+  // a period is 12 months from the first of a month: its year for each of the months on the grid
+  const yearOf = ({ from }: PriceFile, month: number) => {
+    const [y, m] = from.split('-').map(Number);
+    return month >= m ? y : y + 1;
+  };
+  let changed = 0;
+  for (let month = 1; month <= 12; month++) {
+    if (yearOf(f, month) !== yearOf(previous, month)) continue;
+    const end = month === 12 ? DAYS * SLOTS_PER_DAY : slotIndex(month + 1, 1, 0);
+    for (let i = slotIndex(month, 1, 0); i < end; i++) if (f.centsPerMwh[i] !== previous.centsPerMwh[i]) changed++;
+  }
+  return changed;
+}
+
+/** Problems that must stop the monthly refresh; empty when the file is fine. `previous` is the file it replaces. */
+export function checkPrices(f: PriceFile, previous?: PriceFile): string[] {
   const problems: string[] = [];
   if (f.centsPerMwh.length !== SLOTS) problems.push(`expected ${SLOTS} quarter-hours, got ${f.centsPerMwh.length}`);
   // the harmonised day-ahead limits: -500 and +4,000 EUR/MWh. A real spike must not block the refresh.
   const bad = f.centsPerMwh.findIndex((v) => !Number.isInteger(v) || v < -50_000 || v > 400_000);
   if (bad >= 0) problems.push(`implausible or non-integer price at slot ${bad}: ${f.centsPerMwh[bad]}`);
+  const average = f.centsPerMwh.reduce((a, b) => a + b, 0) / f.centsPerMwh.length / 100;
+  if (!(average >= 10 && average <= 500)) problems.push(`implausible average: ${average.toFixed(2)} EUR/MWh`);
+  const changed = previous ? changedSlots(f, previous) : 0;
+  if (changed > MAX_CHANGED) problems.push(`${changed} quarter-hours differ from the previous file on the same dates`);
   if (f.filledDays.length > 3) problems.push(`too many filled days: ${f.filledDays.join(', ')}`);
   return problems;
 }
