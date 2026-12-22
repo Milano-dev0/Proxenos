@@ -20,11 +20,18 @@ test('/open shows the security policy that /bereken really has', async ({ page, 
   expect(shown.map((d) => d.trim()).sort()).toEqual([...short, "frame-ancestors 'none'"].sort());
 });
 
+test('/open says from which version each browser works, and links to the test results', async ({ page }) => {
+  await page.goto('/open');
+  const table = page.getByRole('region', { name: 'Tabel: browsers' });
+  for (const name of ['Safari', 'Chrome', 'Firefox', 'Samsung Internet']) await expect(table.getByRole('rowheader', { name })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Bekijk wat we per browser hebben getest' })).toHaveAttribute('href', /docs\/browser-support\.md$/);
+});
+
 test('/open: the links to the parts work, and a wide table can be reached and scrolled with the keyboard', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/open');
   const parts = page.getByRole('navigation', { name: 'Op deze pagina' }).getByRole('link');
-  expect(await parts.count()).toBe(4);
+  expect(await parts.count()).toBe(5);
   for (const href of await parts.evaluateAll((as) => as.map((a) => a.getAttribute('href')!))) await expect(page.locator(href)).toHaveCount(1);
   const tables = page.locator('main table');
   expect(await tables.count()).toBeGreaterThanOrEqual(3);
