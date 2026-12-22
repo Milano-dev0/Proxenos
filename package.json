@@ -19,7 +19,8 @@
     "data:prices": "tsx scripts/fetch-prices.ts",
     "data:solar": "tsx scripts/build-solar-profiles.ts",
     "data:profile": "tsx scripts/build-load-profile.ts",
-    "check:budget": "tsx scripts/check-budget.ts"
+    "check:budget": "tsx scripts/check-budget.ts",
+    "check:dates": "tsx scripts/check-dates.ts"
   },
   "dependencies": {
     "@astrojs/react": "^7.1.9",

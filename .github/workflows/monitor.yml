@@ -1,0 +1,153 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Watches the live site. Each problem becomes one issue, which closes itself when the check passes again (report.yml).
+name: monitor
+
+on:
+  schedule:
+    - cron: '17 * * * *' # hourly: does the calculator answer?
+    - cron: '43 6 * * 2' # weekly: everything else
+  workflow_dispatch:
+    inputs:
+      which:
+        type: choice
+        options: [hourly, weekly]
+        default: hourly
+      site:
+        description: Another address, to see what happens when the site is down
+        type: string
+
+permissions: {}
+
+env:
+  SITE_URL: ${{ inputs.site || 'https://proxenos.proxenos-test.workers.dev' }}
+
+jobs:
+  smoke:
+    if: inputs.which == 'hourly' || github.event.schedule == '17 * * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - name: Three tries, a minute apart, so a deploy or a hiccup is no alarm
+        run: |
+          for try in 1 2 3; do
+            npx playwright test --project=chromium --grep @smoke && exit 0
+            [ "$try" = 3 ] || sleep 60
+          done
+          exit 1
+
+  site:
+    if: inputs.which == 'weekly' || github.event.schedule == '43 6 * * 2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build # the privacy test reads dist/
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npx playwright test
+
+  links:
+    if: inputs.which == 'weekly' || github.event.schedule == '43 6 * * 2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      # 403 and 429: the site is there, but doesn't answer scripts
+      - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: --no-progress --root-dir ${{ github.workspace }}/dist --index-files index.html --accept 200..=299,403,429 --max-retries 4 --retry-wait-time 20 --timeout 40 --exclude //proxenos.xyz 'dist/**/*.html' 'docs/*.md' README.md CHANGELOG-assumptions.md
+
+  upkeep:
+    if: inputs.which == 'weekly' || github.event.schedule == '43 6 * * 2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check:dates
+      # GitHub switches schedules off after 60 days without activity. When that happens to this one too, only GitHub's own email tells.
+      - name: Is every workflow switched on?
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          off=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows?per_page=100" --jq '.workflows[] | select(.state != "active") | "\(.name): \(.state)"')
+          if [ -n "$off" ]; then echo "::error::Switched off: $off"; exit 1; fi
+
+  report-smoke:
+    needs: smoke
+    if: ${{ !cancelled() && needs.smoke.result != 'skipped' }}
+    permissions: { contents: read, issues: write }
+    uses: ./.github/workflows/report.yml
+    with:
+      title: De site werkt niet
+      ok: ${{ needs.smoke.result == 'success' }}
+      advice: De rekentool gaf drie keer achter elkaar geen uitkomst. Open de site zelf. Doet die het ook niet? Zet dan in Cloudflare de vorige versie terug.
+
+  report-site:
+    needs: site
+    if: ${{ !cancelled() && needs.site.result != 'skipped' }}
+    permissions: { contents: read, issues: write }
+    uses: ./.github/workflows/report.yml
+    with:
+      title: De wekelijkse test van de site is mislukt
+      ok: ${{ needs.site.result == 'success' }}
+      advice: De site is er, maar niet alle tests slagen op de echte site. Kijk welke test mislukt. Start de taak "monitor" nog een keer om toeval uit te sluiten.
+
+  report-links:
+    needs: links
+    if: ${{ !cancelled() && needs.links.result != 'skipped' }}
+    permissions: { contents: read, issues: write }
+    uses: ./.github/workflows/report.yml
+    with:
+      title: Een link werkt niet meer
+      ok: ${{ needs.links.result == 'success' }}
+      advice: Open de link zelf. Is de pagina verhuisd? Zoek dan de nieuwe plek en controleer of er nog hetzelfde staat.
+
+  report-upkeep:
+    needs: upkeep
+    if: ${{ !cancelled() && needs.upkeep.result != 'skipped' }}
+    permissions: { contents: read, issues: write }
+    uses: ./.github/workflows/report.yml
+    with:
+      title: Er loopt onderhoud achter
+      ok: ${{ needs.upkeep.result == 'success' }}
+      advice: Een bron is langer dan een jaar niet gecontroleerd, de stroomprijzen zijn te oud, of een automatische taak staat uit. In de uitslag staat welke.

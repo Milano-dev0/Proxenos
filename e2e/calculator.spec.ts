@@ -4,7 +4,7 @@ import { expectResult, fillReference, open, seriousViolations, verdict } from '.
 
 const TITLES = ['Niets doen', 'Verbruik verschuiven', 'Dynamisch contract', 'Thuisbatterij', 'Een jaar wachten'];
 
-test('the reference household gets an answer, five options and the price date, without CSP problems', async ({ page }) => {
+test('the reference household gets an answer, five options and the price date, without CSP problems @smoke', async ({ page }) => {
   const problems: string[] = [];
   page.on('console', (m) => {
     if (m.type() === 'error') problems.push(m.text());

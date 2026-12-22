@@ -23,7 +23,7 @@ Sources:
 - PVGIS usage conditions: <https://joint-research-centre.ec.europa.eu/photovoltaic-geographical-information-system-pvgis/general-information/usage-conditions-data-protection_en>
 - PVGIS API: <https://joint-research-centre.ec.europa.eu/photovoltaic-geographical-information-system-pvgis/getting-started-pvgis/api-non-interactive-service_en>
 - 4TU dataset: <https://data.4tu.nl/datasets/ae26f394-bdd7-4610-b229-a6cae0013456> (checked 2026-12-22)
-- CBS paper: <https://www.cbs.nl/nl-nl/longread/discussion-papers/2025/verbeterd-inzicht-in-energieverbruik-van-woningen-met-slimme-metergegevens?onepage=true>, terms: <https://www.cbs.nl/nl-nl/over-ons/website/copyright> (checked 2026-12-22)
+- CBS paper: <https://www.cbs.nl/nl-nl/longread/discussion-papers/2025/verbeterd-inzicht-in-energieverbruik-van-woningen-met-slimme-metergegevens>, terms: <https://www.cbs.nl/nl-nl/over-ons/website/copyright> (checked 2026-12-22)
 
 **A user's own meter export (CSV).** Not a data source of ours: it is read in the browser and never sent or
 stored. Its clock: a stated offset (`Z`, `+02:00`) wins; a time column with UTC or GMT in its name is UTC;
