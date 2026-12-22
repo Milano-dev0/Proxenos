@@ -9,7 +9,7 @@ export async function sentPolicy(request: APIRequestContext, path: string): Prom
 }
 
 /** Every page without scripts. */
-export const TEXT_PAGES = ['/', '/contract', '/open', '/privacy', '/disclaimer', '/contact'];
+export const TEXT_PAGES = ['/', '/contract', '/open', '/privacy', '/disclaimer', '/contact', '/toegankelijkheid'];
 
 /** Open /bereken and wait until React has hydrated the island: typing earlier is reset by hydration. */
 export async function open(page: Page) {

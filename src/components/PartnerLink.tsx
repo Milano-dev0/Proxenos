@@ -5,7 +5,7 @@ import type { Partner } from '../config/partners';
 export function PartnerLink({ partner: p }: { partner: Partner }) {
   return (
     <li className="mt-3">
-      <a href={p.referralUrl} rel="sponsored noopener" className="inline-block py-2 font-semibold">
+      <a href={p.referralUrl} rel="sponsored noopener" className="inline-block py-3 font-semibold">
         {p.name}
       </a>
       <p className="text-muted">

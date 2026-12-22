@@ -32,7 +32,16 @@ test('/disclaimer says what the outcome is and is not', async ({ page }) => {
   await expect(page.locator('main a[href="/open#rekenen"]')).toBeVisible();
 });
 
-for (const path of ['/privacy', '/contact', '/disclaimer']) {
+test('/toegankelijkheid says what we aim for, what is not tested yet and how to report a problem', async ({ page }) => {
+  await page.goto('/toegankelijkheid');
+  const main = page.locator('main');
+  for (const text of ['WCAG 2.2', 'niveau AA', 'binnen 5 werkdagen', '22 december 2026', 'nog niet']) await expect(main).toContainText(text);
+  await expect(main.locator('a[href$="/docs/a11y-audit.md"]')).toBeVisible();
+  await expect(main.locator('a[href="/contact"]')).toBeVisible();
+  await expect(main).not.toContainText('voldoet volledig');
+});
+
+for (const path of ['/privacy', '/contact', '/disclaimer', '/toegankelijkheid']) {
   test(`${path}: no scripts and one h1`, async ({ page }) => {
     expect((await page.goto(path))!.status()).toBe(200);
     expect(await page.locator('script').count()).toBe(0);

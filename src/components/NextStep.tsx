@@ -33,7 +33,7 @@ export function NextStep({
           <ul className="mt-2">
             {neutral.map((l) => (
               <li key={l.url}>
-                <a href={l.url} rel="noopener" className="inline-block py-2">
+                <a href={l.url} rel="noopener" className="inline-block py-3">
                   {l.label}
                 </a>
               </li>
