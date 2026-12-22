@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
 import { detect, readTable } from '../../src/csv/table';
-import { amsterdamOffsetMin, toUsage, type Usage } from '../../src/csv/usage';
-import { slotIndex, type Series } from '../../src/engine/time';
+import { toUsage, type Usage } from '../../src/csv/usage';
+import { amsterdamOffsetMin, slotIndex, type Series } from '../../src/engine/time';
 import { localTime, makeCsv, midnight, type MakeOptions } from './make';
 
 const parse = (text: string) => {
@@ -36,17 +36,6 @@ function intervals(time: (utcMs: number) => string, header = 'time,Import kWh,Ex
   }
   return lines.join('\n');
 }
-
-describe('amsterdamOffsetMin', () => {
-  it('agrees with the time zone database for every hour of 2024-2027', () => {
-    const hourOf = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Amsterdam', hour: '2-digit', hourCycle: 'h23' });
-    const wrong: string[] = [];
-    for (let t = Date.UTC(2024, 0, 1); t < Date.UTC(2028, 0, 1); t += 3_600_000) {
-      if (new Date(t + amsterdamOffsetMin(t) * 60_000).getUTCHours() !== Number(hourOf.format(t))) wrong.push(new Date(t).toISOString());
-    }
-    expect(wrong).toEqual([]);
-  });
-});
 
 describe('meter readings', () => {
   it('per 15 minutes: usage is the difference with the next reading', () => {

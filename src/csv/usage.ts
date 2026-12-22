@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Meter readings or usage per interval -> one year of import and export on the engine's local-clock grid.
 import type { Measured } from '../engine';
-import { SLOTS_PER_DAY, toLocalGrid } from '../engine/time';
+import { amsterdamOffsetMin, SLOTS_PER_DAY, toLocalGrid } from '../engine/time';
 import { decimalComma, parseStamp, toNumber, type Columns, type Stamp, type Table } from './table';
 
 export type Problem =
@@ -31,16 +31,6 @@ const DAY = 24 * HOUR;
 const SLOT = 15 * MIN;
 const MAX_GAP_DAYS = 30;
 const MAX_KWH = 100_000; // the same limit as the yearly figures in the form
-
-/** The Dutch clock's distance from UTC: the EU rule, much faster than Intl for a year of quarter-hours. */
-export function amsterdamOffsetMin(utcMs: number): 60 | 120 {
-  const y = new Date(utcMs).getUTCFullYear();
-  const lastSunday = (month: number) => {
-    const end = new Date(Date.UTC(y, month, 31)); // March and October have 31 days
-    return Date.UTC(y, month, 31 - end.getUTCDay(), 1);
-  };
-  return utcMs >= lastSunday(2) && utcMs < lastSunday(9) ? 120 : 60;
-}
 
 /** A Dutch wall-clock time (written as if it were UTC) -> UTC; in the repeated autumn hour, the first one. */
 const toUtc = (wall: number) => {

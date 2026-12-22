@@ -47,7 +47,7 @@ export function QuickForm({ form: f, errors: e, onChange: set, upload, onUpload,
         onSubmit();
       }}
     >
-      <fieldset className="mt-6">
+      <fieldset className="min-w-0 mt-6">
         <legend className="text-xl font-bold">Hoe wil je je stroomverbruik invullen?</legend>
         {SOURCES.map(([value, label]) => (
           <div key={value} className="mt-3 flex min-h-11 items-center gap-3">
@@ -57,7 +57,7 @@ export function QuickForm({ form: f, errors: e, onChange: set, upload, onUpload,
         ))}
       </fieldset>
 
-      <fieldset className="mt-8">
+      <fieldset className="min-w-0 mt-8">
         <legend className="text-xl font-bold">{file ? 'Je slimme meter en je panelen' : 'Je jaarafrekening'}</legend>
         {file ? (
           <Upload upload={upload} error={e.csvFile} onUpload={onUpload} />
@@ -88,7 +88,7 @@ export function QuickForm({ form: f, errors: e, onChange: set, upload, onUpload,
         />
       </fieldset>
 
-      <fieldset className="mt-8">
+      <fieldset className="min-w-0 mt-8">
         <legend className="text-xl font-bold">Je contract</legend>
         <Select
           id="contractKind"
@@ -124,7 +124,7 @@ export function QuickForm({ form: f, errors: e, onChange: set, upload, onUpload,
         )}
       </fieldset>
 
-      <fieldset className="mt-8">
+      <fieldset className="min-w-0 mt-8">
         <legend className="text-xl font-bold">Wat kun je verschuiven?</legend>
         <p className="mt-1">Apparaten die je ook kunt aanzetten als de zon schijnt.</p>
         {field('washesPerWeek', 'Wasbeurten per week', 'Bijvoorbeeld 3.')}
