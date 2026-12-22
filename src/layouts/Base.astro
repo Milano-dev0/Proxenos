@@ -57,10 +57,13 @@ const show = (v: string) => (isPlaceholder(v) ? '(nog in te vullen)' : v);
           {
             commit && (
               <>
-                Deze versie: <a href={`https://github.com/Milano-dev0/Proxenos/commit/${commit}`}>{commit.slice(0, 7)}</a>.
+                {' '}Deze versie: <a href={`https://github.com/Milano-dev0/Proxenos/commit/${commit}`}>{commit.slice(0, 7)}</a>.
               </>
             )
           }
+        </p>
+        <p>
+          Onze eigen teksten: <a href="https://github.com/Milano-dev0/Proxenos/blob/main/LICENSE-content.md">CC BY 4.0</a>.
         </p>
         <h2 class="mt-4 text-base font-semibold">Bronnen</h2>
         <ul>

@@ -3,6 +3,7 @@ import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { filesMissingSpdx } from '../scripts/check-spdx';
+import { CSP_DIRECTIVES } from '../src/config/csp';
 
 describe('repo hygiene', () => {
   it('every source file carries the AGPL SPDX header', () => {
@@ -17,6 +18,34 @@ describe('repo hygiene', () => {
   });
 });
 
+describe('security headers', () => {
+  const file = readFileSync('public/_headers', 'utf8').split(/\r?\n/).filter((l) => !l.startsWith('#')).join('\n');
+  const everywhere = Object.fromEntries(
+    [...file.split(/\n(?=\S)/).find((b) => b.trim().startsWith('/*'))!.matchAll(/^\s+([\w-]+): (.+)$/gm)].map((m) => [m[1], m[2]]),
+  );
+
+  it('limits every response, also the worker script: a worker follows its own headers, not the policy in the page', () => {
+    const policy = everywhere['Content-Security-Policy'].split('; ');
+    expect(policy).toEqual(["connect-src 'self'", "base-uri 'self'", "form-action 'none'", "object-src 'none'", "frame-ancestors 'none'"]);
+    expect(CSP_DIRECTIVES).toEqual(expect.arrayContaining(policy.filter((d) => !d.startsWith('frame-ancestors')))); // not allowed in a <meta>
+    expect(CSP_DIRECTIVES).toContain("default-src 'self'");
+  });
+
+  it("leaves scripts and styles to the policy in the page: here they would block Astro's hashed inline scripts", () => {
+    expect(file).not.toMatch(/script-src|style-src|default-src/);
+  });
+
+  it('sets the other security headers and keeps copying a link possible', () => {
+    expect(everywhere).toMatchObject({
+      'Strict-Transport-Security': 'max-age=31536000',
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'no-referrer',
+    });
+    for (const off of ['camera', 'microphone', 'geolocation', 'payment', 'usb']) expect(everywhere['Permissions-Policy']).toContain(`${off}=()`);
+    expect(everywhere['Permissions-Policy']).toContain('clipboard-write=(self)');
+  });
+});
+
 describe('Cloudflare Workers', () => {
   it('keeps the workers.dev test address, and only that one, out of search engines', () => {
     const rules = readFileSync('public/_headers', 'utf8').split(/\r?\n/).filter((l) => l.trim() && !l.startsWith('#'));
@@ -26,7 +55,7 @@ describe('Cloudflare Workers', () => {
 
   it('serves the built files without any server code', () => {
     const config = JSON.parse(readFileSync('wrangler.jsonc', 'utf8').replace(/^\s*\/\/.*$/gm, '')) as Record<string, unknown>;
-    expect(config).toMatchObject({ name: 'proxenos', assets: { directory: './dist' } });
+    expect(config).toMatchObject({ name: 'proxenos', assets: { directory: './dist', not_found_handling: '404-page' } });
     expect(config, 'preview builds fail without this block, even when it is empty').toHaveProperty('previews');
     expect(config).not.toHaveProperty('main');
   });
