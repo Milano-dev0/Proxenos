@@ -1,0 +1,90 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Monthly: new day-ahead prices, as a PR that merges itself when every required check is green.
+# Yearly: the solar profiles, as a PR that waits for the owner, because it changes the advice for everyone.
+name: refresh
+
+on:
+  schedule:
+    - cron: '23 5 2 * *' # prices; the 2nd, so the last month is complete
+    - cron: '23 5 15 1 *' # solar profiles
+  workflow_dispatch:
+    inputs:
+      what:
+        type: choice
+        options: [prices, solar]
+        default: prices
+
+permissions: {}
+
+concurrency: refresh
+
+env:
+  WHAT: ${{ inputs.what || (github.event.schedule == '23 5 15 1 *' && 'solar') || 'prices' }}
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: refresh # only main may use it; it holds the key of our own GitHub App
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run "data:$WHAT"
+      - name: Is there something new, and only in the data?
+        id: diff
+        run: |
+          files=$(git status --porcelain | cut -c4-)
+          other=$(echo "$files" | grep -vE '^(public/data/(prices-p[0-2]|solar)\.json|CHANGELOG-assumptions\.md|)$' || true)
+          if [ -n "$other" ]; then echo "::error::The refresh changed other files: $other"; exit 1; fi
+          [ -z "$files" ] || echo "changed=true" >> "$GITHUB_OUTPUT"
+      # With GitHub's built-in token the checks on the PR would wait for a click
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        if: steps.diff.outputs.changed
+        id: app
+        with:
+          client-id: ${{ vars.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Open the PR
+        if: steps.diff.outputs.changed
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          branch="data/$WHAT-$(date -u +%Y-%m)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          gh auth setup-git
+          git switch -c "$branch"
+          if [ "$WHAT" = prices ]; then
+            title="Nieuwe stroomprijzen tot en met vorige maand"
+            body="Automatisch opgehaald bij Energy-Charts.info. De controles op gaten, vreemde prijzen en verschillen met de vorige keer zijn geslaagd. Deze PR gaat vanzelf online als alle checks groen zijn."
+          else
+            title="Nieuwe zonneprofielen van PVGIS"
+            body="Automatisch opgehaald bij PVGIS. De cijfers zijn anders dan vorig jaar. Dat verandert het advies voor iedereen, dus deze PR wacht op jou."
+          fi
+          git commit -qam "data: $title"
+          git push --force origin "HEAD:$branch"
+          url=$(gh pr list --head "$branch" --state open --json url --jq '.[].url')
+          [ -n "$url" ] || url=$(gh pr create --base main --head "$branch" --title "$title" --body "$body")
+          if [ "$WHAT" = prices ]; then gh pr merge "$url" --auto --squash; fi
+
+  report:
+    needs: refresh
+    if: ${{ !cancelled() }}
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/report.yml
+    with:
+      title: ${{ (inputs.what == 'solar' || github.event.schedule == '23 5 15 1 *') && 'Nieuwe zonneprofielen ophalen is mislukt' || 'Nieuwe stroomprijzen ophalen is mislukt' }}
+      ok: ${{ needs.refresh.result == 'success' }}
+      advice: De site blijft werken met de cijfers van de vorige keer. Kijk in de uitslag wat er misging en start de taak "refresh" daarna opnieuw.

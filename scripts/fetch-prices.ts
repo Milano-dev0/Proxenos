@@ -2,6 +2,9 @@
 // Fetch three rolling 12-month day-ahead price periods (NL) from energy-charts.info into public/data/.
 // Run: npm run data:prices
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { addChange, PRICES } from '../src/app/changelog';
+import { months } from '../src/app/format';
+import { writeData } from './lib/data-file';
 import { checkPrices, fillGaps, localMidnightUtc, periodsFor, resolutionOf, toPriceFile, toQuarters, type PriceFile } from './lib/prices';
 
 const API = 'https://api.energy-charts.info/price';
@@ -37,4 +40,12 @@ for (const [n, p] of periods.entries()) {
   console.log(`prices-p${n}: ${p.from}..${p.to} ${resolution}, filled: ${filledDays.join(', ') || 'none'}`);
 }
 // only now, so a failed period never leaves files from different months side by side
-files.forEach((file, n) => writeFileSync(pathOf(n), JSON.stringify(file)));
+const old = previous(0);
+const wrote = files.map((file, n) => writeData(pathOf(n), file));
+if (!wrote.includes(true)) console.log('nothing new');
+if (old && old.to !== files[0].to) {
+  const log = 'CHANGELOG-assumptions.md';
+  const span = (f: PriceFile) => months(f.from, f.to);
+  const row = { date: fetchedOn, label: PRICES, old: span(old), now: span(files[0]), source: 'https://www.energy-charts.info/' };
+  writeFileSync(log, addChange(readFileSync(log, 'utf8'), row));
+}

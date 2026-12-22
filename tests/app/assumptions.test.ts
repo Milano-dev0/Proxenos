@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FIXED, ITEMS, OTHER } from '../../src/app/assumptions';
-import { changes } from '../../src/app/changelog';
+import { changes, PRICES } from '../../src/app/changelog';
 import * as T from '../../src/config/tariffs-2027';
 
 const rows = [...ITEMS, ...FIXED, ...OTHER];
@@ -37,7 +37,7 @@ describe('CHANGELOG-assumptions.md', () => {
   });
 
   it('knows every name in it', () => {
-    const known = [...rows.map((r) => r.label), 'Verbruiksprofiel'];
+    const known = [...rows.map((r) => r.label), 'Verbruiksprofiel', PRICES];
     expect(log.map((c) => c.label).filter((l) => !known.includes(l))).toEqual([]);
   });
 

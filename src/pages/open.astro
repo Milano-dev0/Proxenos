@@ -3,7 +3,7 @@
 // What leaves the device, how we earn money, the open books and the method. All texts are concept (B1) — laten controleren.
 import changelog from '../../CHANGELOG-assumptions.md?raw';
 import { day, FIXED, ITEMS, OTHER } from '../app/assumptions';
-import { changes } from '../app/changelog';
+import { shownChanges } from '../app/changelog';
 import { monthText } from '../app/format';
 import { PartnerFacts } from '../components/PartnerFacts';
 import { BUSINESS, isPlaceholder } from '../config/business';
@@ -17,7 +17,7 @@ const REPO = 'https://github.com/Milano-dev0/Proxenos';
 const money = (n: number) => n.toLocaleString('nl-NL', { style: 'currency', currency: 'EUR' });
 const total = (type: string) => finances.entries.filter((e) => e.type === type).reduce((sum, e) => sum + e.amount, 0);
 const hour = (min: number) => min / 60;
-const changed = changes(changelog).filter((c) => c.old !== '–');
+const changed = shownChanges(changelog);
 
 type Rule = (typeof CSP_DIRECTIVES)[number] | 'script-src' | 'style-src' | "frame-ancestors 'none'";
 const RULES: Record<Rule, string> = {

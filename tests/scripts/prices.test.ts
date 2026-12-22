@@ -156,8 +156,13 @@ describe('checkPrices', () => {
     });
     it('accepts a few corrected days', () => {
       const f = file('2026-01-01', '2027-01-01');
-      for (let i = 0; i < 3 * 96; i++) f.centsPerMwh[slotIndex(5, 10, 0) + i] += 1;
+      for (let i = 0; i < 3 * 96; i++) f.centsPerMwh[slotIndex(5, 10, 0) + i] += 200;
       expect(checkPrices(f, old)).toEqual([]);
+    });
+    it('accepts tiny corrections everywhere (up to 0.1 cent per kWh), not bigger ones', () => {
+      const moved = (by: number) => ({ ...old, centsPerMwh: old.centsPerMwh.map((v) => v + by) });
+      expect(checkPrices(moved(100), old)).toEqual([]);
+      expect(checkPrices(moved(-101), old).join()).toMatch(/differ/);
     });
     it('rejects prices that moved by an hour, also when only one month overlaps', () => {
       expect(checkPrices(file('2026-01-01', '2027-01-01', 4), old).join()).toMatch(/differ.*delete the old file/);

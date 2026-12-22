@@ -6,6 +6,7 @@ Een open rekenhulp voor Nederlandse huishoudens met zonnepanelen: wat doe je na 
 
 - Site: [proxenos.xyz](https://proxenos.xyz) (in aanbouw)
 - Bijdragen / contributing: [CONTRIBUTING.md](CONTRIBUTING.md)
+- Onderhoud / maintenance: [docs/automation.md](docs/automation.md) · Plannen / roadmap: [docs/roadmap.md](docs/roadmap.md) · Een lek melden / security: [SECURITY.md](SECURITY.md)
 - Code: [AGPL-3.0-or-later](LICENSE) · Teksten / texts: [CC BY 4.0](LICENSE-content.md)
 
 ```bash

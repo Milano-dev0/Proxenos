@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Small updates come in one PR per kind and merge by themselves (auto-merge.yml). Major ones get their own PR and wait.
+# Two days, so the second PR is made on top of the first. Security updates ignore the schedule and the cooldown.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly, day: monday, time: '06:00', timezone: Europe/Amsterdam }
+    cooldown: { default-days: 7 } # time for others to notice a hijacked release
+    groups:
+      npm-klein:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: thursday, time: '06:00', timezone: Europe/Amsterdam }
+    cooldown: { default-days: 7 }
+    groups:
+      actions-klein:
+        update-types: [minor, patch]

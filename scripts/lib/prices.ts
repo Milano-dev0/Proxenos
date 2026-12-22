@@ -97,8 +97,9 @@ export function toPriceFile(points: { utcMs: number; value: number }[], meta: { 
 }
 
 const MAX_CHANGED = 3 * SLOTS_PER_DAY; // as many days as may be filled in
+const TINY = 100; // cents per MWh = 0.1 cent per kWh: the source corrects prices by this much without changing any advice
 
-/** Quarter-hours of the dates that both files cover, but with another price. */
+/** Quarter-hours of the dates that both files cover, but with a clearly different price. */
 function changedSlots(f: PriceFile, previous: PriceFile): number {
   // a period is 12 months from the first of a month: its year for each of the months on the grid
   const yearOf = ({ from }: PriceFile, month: number) => {
@@ -109,7 +110,7 @@ function changedSlots(f: PriceFile, previous: PriceFile): number {
   for (let month = 1; month <= 12; month++) {
     if (yearOf(f, month) !== yearOf(previous, month)) continue;
     const end = month === 12 ? DAYS * SLOTS_PER_DAY : slotIndex(month + 1, 1, 0);
-    for (let i = slotIndex(month, 1, 0); i < end; i++) if (f.centsPerMwh[i] !== previous.centsPerMwh[i]) changed++;
+    for (let i = slotIndex(month, 1, 0); i < end; i++) if (Math.abs(f.centsPerMwh[i] - previous.centsPerMwh[i]) > TINY) changed++;
   }
   return changed;
 }
