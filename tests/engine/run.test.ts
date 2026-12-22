@@ -2,8 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import type { FixedContract } from '../../src/engine/bill';
 import type { Orientation } from '../../src/engine/profile';
-import { run, type RunData, type RunInput } from '../../src/engine/run';
-import { SLOTS, series, type Series } from '../../src/engine/time';
+import { dalFor, run, type RunData, type RunInput } from '../../src/engine/run';
+import { SLOTS, series, weekdaysOf, type Series } from '../../src/engine/time';
 import { daily, dynamicOffer } from './households';
 
 const sunny = daily((q) => (q >= 40 && q < 72 ? 1000 / (32 * 365) : 0)); // 1,000 kWh per kWp per year
@@ -24,6 +24,29 @@ const input = (over: Partial<RunInput> = {}): RunInput => ({
   ...over,
 });
 const card = (r: ReturnType<typeof run>, id: string) => r.cards.find((c) => c.id === id)!;
+
+describe('run with measured usage', () => {
+  const measured = { resolution: 'quarter' as const, imp: daily((q) => (q >= 72 ? 0.2 : 0)), exp: daily((q) => (q >= 44 && q < 60 ? 0.3 : 0)), firstLocalDate: '2025-01-01' };
+
+  it('takes load and PV from the meter, and says so', () => {
+    const r = run(input({ measured }), data());
+    expect(r.measured).toBe('quarter');
+    expect(r.day.load[80]).toBeCloseTo(0.8, 9); // 0.2 kWh per quarter = 0.8 kW
+    expect(run(input(), data()).measured).toBeNull();
+  });
+
+  it("puts off-peak on the measured year's own weekends", () => {
+    const noon4Jan = 3 * 96 + 48; // a Saturday in 2025, a Monday in 2027
+    expect(dalFor('nacht', weekdaysOf('2025-01-01'))[noon4Jan]).toBe(1);
+    expect(dalFor('nacht')[noon4Jan]).toBe(0);
+    // cheap off-peak: the same meter data costs less when more of it falls in weekends
+    const weekendOnly = { ...measured, imp: series(), exp: series() };
+    for (let d = 3; d < 365; d += 7) weekendOnly.imp.fill(0.2, d * 96 + 48, d * 96 + 88); // Saturdays of 2025
+    const dynamic = (firstLocalDate: string) =>
+      card(run(input({ measured: { ...weekendOnly, firstLocalDate }, contract: fixed({ dalPerKwh: 0.1 }) }), data()), 'dynamisch').expected;
+    expect(dynamic('2025-01-01')).toBeLessThan(dynamic('2027-01-01')); // off-peak already cheap: less to gain
+  });
+});
 
 describe('run', () => {
   it('"één tarief" bills every kWh at the normal rate, whatever the dal rate says', () => {

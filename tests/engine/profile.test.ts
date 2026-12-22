@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { PLAUSIBILITY } from '../../src/config/tariffs-2027';
 import { battery, gridFlows, selfConsumption } from '../../src/engine/battery';
 import { evaluate } from '../../src/engine/index';
-import { buildProfiles, type Orientation, type QuickInput } from '../../src/engine/profile';
+import { buildProfiles, measuredProfiles, type Measured, type Orientation, type QuickInput } from '../../src/engine/profile';
 import { SLOTS, series, type Series } from '../../src/engine/time';
-import { assumptions, daily, h1Household, sum } from './households';
+import { assumptions, daily, daySum, h1Household, sum } from './households';
 
 const flatLoad = series(1 / SLOTS);
 const sunny = daily((q) => (q >= 40 && q < 72 ? 1 / (32 * 365) : 0)); // 1 kWh per kWp per year, 10:00-18:00
@@ -52,6 +52,58 @@ describe('buildProfiles', () => {
     expect(sum(load)).toBeCloseTo(3000, 6);
     const { cards } = evaluate({ ...h1Household(), load, pv }, assumptions());
     for (const c of cards) for (const v of [c.pess, c.expected, c.opt]) expect(Number.isFinite(v), c.id).toBe(true);
+  });
+});
+
+// M1 in docs/engine-examples.md
+describe('measuredProfiles', () => {
+  const south = daily((q) => (q >= 40 && q < 60 ? 0.3 : 0)); // 6.0 kWh per kWp per day
+  const m1Data = { loadFractions: flatLoad, solarPerKwp: { south, eastWest: south, east: south, west: south } as Record<Orientation, Series> };
+  const m1: Measured = {
+    resolution: 'quarter',
+    imp: daily((q) => (q >= 72 && q < 88 ? 0.1 : 0)),
+    exp: daily((q) => (q >= 40 && q < 56 ? 0.2 : q >= 60 && q < 64 ? 0.1 : 0)),
+    firstLocalDate: '2025-12-01',
+  };
+
+  it('quarters: the grid flows equal the meter, and yearly PV equals the panels', () => {
+    const { load, pv, pvScaled } = measuredProfiles(quick({ kWp: 1 }), m1, m1Data);
+    const f = gridFlows(load, pv);
+    for (const i of [40, 56, 60, 72, 96 * 200 + 41]) {
+      expect(f.imp[i]).toBeCloseTo(m1.imp[i], 12);
+      expect(f.exp[i]).toBeCloseTo(m1.exp[i], 12);
+    }
+    expect(pv[40]).toBeCloseTo(0.2 + 0.1 * (6 / 7), 9);
+    expect(load[56]).toBeCloseTo(0.3 * (6 / 7), 9);
+    expect(pv[60]).toBeCloseTo(0.1, 12); // sun the model does not expect: only what was exported
+    expect(daySum(pv, 0)).toBeCloseTo(6, 9);
+    expect(pvScaled).toBe(false);
+  });
+
+  it('quarters with 0 kWp but feed-in: 10% self-use on the south shape', () => {
+    const { load, pv, pvScaled } = measuredProfiles(quick({ kWp: 0 }), m1, m1Data);
+    expect(pvScaled).toBe(true);
+    expect(daySum(pv, 0)).toBeCloseTo(4, 9); // 3.6 / 0.9
+    expect(load[56]).toBeCloseTo(0.1, 9);
+  });
+
+  it('quarters without panels: the load is the import', () => {
+    const { load, pv, pvScaled } = measuredProfiles(quick({ kWp: 0 }), { ...m1, exp: series() }, m1Data);
+    expect(sum(pv)).toBe(0);
+    expect(load).toEqual(m1.imp);
+    expect(pvScaled).toBe(false);
+  });
+
+  it('days: gross use per day = import + PV - export, on the standard profile', () => {
+    const exp = daily(() => 2 / 96);
+    exp.fill(9 / 96, 0, 96); // day 0 exports more than the panels' 6
+    const { load, pv, pvScaled } = measuredProfiles(quick({ kWp: 1 }), { ...m1, resolution: 'day', imp: daily(() => 5 / 96), exp }, m1Data);
+    expect(daySum(load, 1)).toBeCloseTo(9, 9); // 5 + 6 - 2
+    expect(load[96]).toBeCloseTo(9 / 96, 9);
+    expect(daySum(pv, 1)).toBeCloseTo(6, 9);
+    expect(daySum(pv, 0)).toBeCloseTo(10, 9); // 9 / 0.9
+    expect(daySum(load, 0)).toBeCloseTo(6, 9); // 5 + 10 - 9
+    expect(pvScaled).toBe(false);
   });
 });
 

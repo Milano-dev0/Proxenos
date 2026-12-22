@@ -8,4 +8,4 @@ export { SLOTS, toLocalGrid, weekdaysOf, type Series } from './time';
 export { dalMask } from './bill';
 export { HOLIDAY_DAYS } from './holidays';
 export { run, type Edits, type RunData, type RunInput, type RunOutput } from './run';
-export { buildProfiles, type Orientation, type QuickInput } from './profile';
+export { buildProfiles, type Measured, type Orientation, type QuickInput } from './profile';
