@@ -40,6 +40,7 @@ test('a P1 file gives an answer', async ({ page }) => {
 test('a file with one reading per day says it is less accurate', async ({ page }) => {
   await openUpload(page);
   await choose(page, days);
+  await expect(status(page)).toContainText('Gelezen'); // on a slow line reading takes longer than typing
   await page.getByLabel('Vermogen van je panelen').fill('4,5');
   await calculate(page);
   await expectResult(page);
