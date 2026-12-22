@@ -88,6 +88,13 @@ a {
   top: 0.5rem;
 }
 
+/* High contrast removes the fill, and with it everything that makes this look like a button. */
+@media (forced-colors: active) {
+  .bg-accent {
+    border: 2px solid;
+  }
+}
+
 /* "Doet de rekentool niets?" on /bereken: takes no room until 8 seconds have passed. React removes it when it starts. */
 .start-hint {
   max-height: 0;

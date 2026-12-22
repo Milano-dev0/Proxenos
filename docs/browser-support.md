@@ -12,6 +12,8 @@ Concept – laten controleren. Laatst getest: 22 december 2026.
 | Samsung Internet | – | Nog niet getest. |
 | iOS 12 | – | Niet getest: er is geen testversie van. De code is er wel geschikt voor gemaakt. |
 
+**Chrome 102** is alleen getest voordat het afdrukken erbij kwam. Daarna blokkeerde Windows deze oude versie.
+
 Bij elke oude versie is gecontroleerd: de opmaak klopt, de rekentool start, er komt een uitkomst, de grafiek verschijnt en een bestand van een slimme meter wordt gelezen.
 
 **Let op:** dit zijn testversies op een Windows-pc, geen echte telefoons. Zo test je op een echt apparaat: [device-test.md](device-test.md).

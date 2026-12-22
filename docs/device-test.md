@@ -18,7 +18,7 @@ Van belangrijk naar minder belangrijk:
 
 Gebruik deze getallen: normaal tarief 1600, daltarief 1100, teruggeleverd 3200, panelen 4,5.
 
-- [ ] Open de homepage. Je ziet kleuren, een menu en een blauwe knop met witte tekst.
+- [ ] Open de homepage. Je ziet kleuren, een menu en een blauwe knop met witte tekst. Staat je telefoon op donker? Dan is de knop lichtblauw met donkere tekst.
 - [ ] Tik op die knop. Vul de getallen in. Bij een getal krijg je een toetsenbord met cijfers en een komma.
 - [ ] Tik op Bereken. Binnen een paar tellen staat er een advies. Schrijf op hoelang het duurde.
 - [ ] De grafiek is te zien en past op het scherm.

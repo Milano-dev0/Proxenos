@@ -5,7 +5,7 @@ import { ITEMS, type AssumptionKey } from '../app/assumptions';
 import { createCalculator, type CalcResult } from '../app/calc';
 import { defaultForm, validate, type FieldErrors, type FormState } from '../app/form';
 import { verdictText } from '../app/format';
-import { fromText, load } from '../app/keep';
+import { fromText, load, toText } from '../app/keep';
 import type { Upload } from '../app/upload';
 import { Assumptions } from './Assumptions';
 import { KeepInput } from './KeepInput';
@@ -18,6 +18,9 @@ function ownAssumptions(form: FormState): string[] {
   const changed = { ...form.edits, ...(form.washKwh !== washKwh && { washKwh }), ...(form.dishKwh !== dishKwh && { dishKwh }) };
   return ITEMS.filter((i) => i.key in changed).map((i) => i.label.toLowerCase());
 }
+
+/** What a calculation used, to see later whether something has changed since. */
+const inputOf = (form: FormState, upload: Upload | null) => ({ text: form.source + toText(form), file: form.source === 'bestand' ? upload : null });
 
 type Status = 'idle' | 'busy' | 'data-error' | 'error';
 const STATUS_TEXT: Record<Status, string> = {
@@ -37,6 +40,7 @@ export default function Calculator() {
   const [upload, setUpload] = useState<Upload | null>(null);
   const [status, setStatus] = useState<Status>('idle');
   const [result, setResult] = useState<CalcResult | null>(null);
+  const [used, setUsed] = useState<ReturnType<typeof inputOf> | null>(null);
   const [focusErrors, setFocusErrors] = useState(0);
   const [edited, setEdited] = useState(false);
   const [ready, setReady] = useState(false);
@@ -102,6 +106,7 @@ export default function Calculator() {
       const r = await calc.current.calculate(v.input);
       if (before !== fills.current) return; // a link filled in other numbers meanwhile
       setResult(r);
+      setUsed(inputOf(form, upload));
       setStatus('idle');
     } catch (e) {
       if (before !== fills.current) return;
@@ -115,6 +120,8 @@ export default function Calculator() {
   const shown = { ...errors };
   if (upload?.state === 'ok') delete shown.csvFile;
   const listed = byFormOrder(shown);
+  const now = inputOf(form, upload);
+  const changed = result && used && status !== 'busy' && (now.text !== used.text || now.file !== used.file);
   return (
     // on paper the advice comes first and the form last
     <div data-ready={ready || undefined} className="print:flex print:flex-col">
@@ -152,6 +159,14 @@ export default function Calculator() {
         busy={status === 'busy'}
       />
 
+      <div role="status">
+        {changed && (
+          <p className="mt-8 rounded border-2 border-current p-4">
+            Let op: je hebt iets veranderd na dit advies. Het advies hoort nog bij wat je eerst had ingevuld.
+            <span className="print:hidden"> Klik op Bereken voor een nieuw advies.</span>
+          </p>
+        )}
+      </div>
       <div aria-live="polite" className="mt-8 text-xl font-bold">
         {status === 'idle' && result ? verdictText(result) : STATUS_TEXT[status]}
       </div>

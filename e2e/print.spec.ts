@@ -93,3 +93,40 @@ test('before a calculation, print shows the form', async ({ page }) => {
   await expect(page.getByLabel('Stroom van het net, normaal tarief')).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 });
+
+const CHANGED = /je hebt iets veranderd na dit advies/;
+
+test('changed a number after the advice: the page and the paper say the advice is older, until it is undone or recalculated', async ({ page }) => {
+  await result(page);
+  const note = page.getByText(CHANGED);
+  const exported = page.getByLabel('Teruggeleverd');
+  await expect(note).toHaveCount(0);
+  await exported.fill('300');
+  await expect(note).toBeVisible();
+  await page.emulateMedia({ media: 'print' });
+  await expect(note).toBeVisible();
+  expect((await note.boundingBox())!.y).toBeLessThan((await verdict(page).boundingBox())!.y);
+  await page.emulateMedia({ media: 'screen' });
+  await exported.fill('3200');
+  await expect(note).toHaveCount(0);
+
+  await exported.fill('300');
+  await page.getByRole('button', { name: 'Bereken', exact: true }).click();
+  await expectResult(page);
+  await expect(note).toHaveCount(0);
+});
+
+test('changed an assumption or the way of filling in after the advice: the paper says so', async ({ page }) => {
+  await result(page);
+  const note = page.getByText(CHANGED);
+  await page.getByText('Alle aannames bekijken en aanpassen').click();
+  const field = page.getByLabel('Rendement van de batterij', { exact: true });
+  await field.fill('90');
+  await page.emulateMedia({ media: 'print' });
+  await expect(note).toBeVisible();
+  await page.emulateMedia({ media: 'screen' });
+  await field.fill('');
+  await expect(note).toHaveCount(0);
+  await page.getByLabel('Bestand van mijn slimme meter').check();
+  await expect(note).toBeVisible();
+});

@@ -68,3 +68,13 @@ for (const path of [...TEXT_PAGES, '/bereken', '/bestaat-niet']) {
     await expect(links).toHaveText(['Check je contract', 'Privacy', 'Disclaimer', 'Toegankelijkheid', 'Contact']);
   });
 }
+
+test('in forced colours the main button still looks like a button', async ({ page, browserName }) => {
+  test.skip(browserName === 'webkit', 'WebKit has no forced colours');
+  await page.emulateMedia({ forcedColors: 'active' });
+  for (const path of ['/', '/bereken']) {
+    await page.goto(path);
+    const button = page.locator('main .bg-accent').first();
+    expect(await button.evaluate((e) => getComputedStyle(e).borderTopWidth)).toBe('2px');
+  }
+});
