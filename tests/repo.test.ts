@@ -77,3 +77,25 @@ describe('GitHub workflows', () => {
     for (const c of checkouts) expect(c.split(/\n\s+- /)[0]).toMatch(/persist-credentials: false/);
   });
 });
+
+describe('the automation is careful', () => {
+  const read = (f: string) => readFileSync(`.github/workflows/${f}.yml`, 'utf8').replace(/\r\n/g, '\n');
+
+  it('takes a Dependabot PR out of auto-merge when something about it is not right', () => {
+    const steps = read('auto-merge').split(/\n {6}- /);
+    expect(steps.find((s) => s.includes('/commits'))).toContain('verification.verified');
+    const last = steps.at(-1)!;
+    expect(last).toContain('if: ${{ failure() ||');
+    expect(last).toContain('--disable-auto');
+  });
+
+  it('says "De site werkt niet" only when the test itself failed, not its preparation', () => {
+    const monitor = read('monitor');
+    expect(monitor).toContain('ok: ${{ needs.smoke.outputs.test == \'success\' }}');
+    expect(monitor).toContain("contains(fromJSON('[\"success\", \"failure\"]'), needs.smoke.outputs.test)");
+  });
+
+  it('notices when the newest version does not reach the live site', () => expect(read('monitor')).toContain('compare/'));
+
+  it('handles two reports about the same problem one after the other', () => expect(read('report')).toContain('group: report-${{ inputs.title }}'));
+});

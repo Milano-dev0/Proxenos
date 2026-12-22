@@ -10,15 +10,15 @@ De tijden zijn in UTC. In Nederland is het 1 of 2 uur later. GitHub start taken 
 
 | Taak | Wanneer | Wat doet het? | Als het misgaat |
 |---|---|---|---|
-| Online zetten (Cloudflare) | na elke merge in `main` | Bouwt de site en zet haar online. Elke pull request krijgt een voorbeeld. | De vorige versie blijft staan. Bekijk de uitslag bij de commit op GitHub. |
+| Online zetten (Cloudflare) | na elke merge in `main` | Bouwt de site en zet haar online. Elke pull request krijgt een voorbeeld. | De vorige versie blijft staan. Duurt dat langer dan een dag, dan meldt de wekelijkse controle het: "Er loopt onderhoud achter". |
 | `ci` | bij elke pull request | Alle tests. Zonder groene tests kan er niets in `main`. | De pull request blijft wachten. |
 | `monitor`, elk uur | 17 minuten na elk uur | Vult de rekentool in op de echte site en kijkt of er een advies komt. | Issue "De site werkt niet" |
 | `monitor`, elke week | dinsdag 06:43 | Alle tests op de echte site, ook toegankelijkheid en beveiliging. | Issue "De wekelijkse test van de site is mislukt" |
 | | | Test alle links en bronnen. | Issue "Een link werkt niet meer" |
-| | | Kijkt of elke bron het laatste jaar is gecontroleerd, of de stroomprijzen nieuw genoeg zijn en of alle taken aanstaan. | Issue "Er loopt onderhoud achter" |
+| | | Kijkt of elke bron het laatste jaar is gecontroleerd, of de stroomprijzen nieuw genoeg zijn, of de nieuwste versie online staat en of alle taken aanstaan. | Issue "Er loopt onderhoud achter" |
 | `refresh`, prijzen | de 2e van de maand, 05:23 | Haalt nieuwe stroomprijzen op, controleert ze en maakt een pull request. Die gaat vanzelf online als alle tests groen zijn. | Issue "Nieuwe stroomprijzen ophalen is mislukt" |
 | `refresh`, zon | 15 januari, 05:23 | Haalt de zonneprofielen opnieuw op. Alleen als de cijfers anders zijn, komt er een pull request. Die wacht op jou. | Issue "Nieuwe zonneprofielen ophalen is mislukt" |
-| Dependabot en `auto-merge` | maandag en donderdag 06:00 (Nederlandse tijd) | Kleine updates gaan vanzelf online als alle tests groen zijn. Een nieuwe versie moet eerst 7 dagen oud zijn. Updates voor beveiligingslekken komen meteen. | De pull request blijft open staan. |
+| Dependabot en `auto-merge` | maandag en donderdag 06:00 (Nederlandse tijd) | Kleine updates gaan vanzelf online als alle tests groen zijn. Een nieuwe versie moet eerst 7 dagen oud zijn. Op updates voor beveiligingslekken zit die wachttijd niet. | De pull request blijft open staan en krijgt soms het label `wacht-op-jou`. |
 | CodeQL en `scorecard` | bij elke pull request en elke week | Zoeken naar onveilige code en instellingen. | Een melding bij Security, Code scanning |
 
 Een issue komt maar één keer, ook als het probleem dagen duurt. Slaagt de controle weer? Dan sluit het issue vanzelf.
@@ -35,11 +35,13 @@ Een issue komt maar één keer, ook als het probleem dagen duurt. Slaagt de cont
 
 **...de site niet werkt?** Open de site zelf. Doet die het ook niet? Ga in Cloudflare naar Workers & Pages, `proxenos`, Deployments. Kies een versie die het wel deed en zet die terug (Rollback). Let op: bij de volgende merge komt de nieuwste code weer online. Zoek dus eerst de fout.
 
-**...er een update op je wacht?** Lees wat er verandert. Zijn alle tests groen en snap je de verandering? Dan kun je de pull request mergen. Twijfel je? Laat hem staan. Er gaat niets stuk.
+**...er een update op je wacht?** Lees wat er verandert. Zijn alle tests groen en snap je de verandering? Dan kun je de pull request mergen. Twijfel je? Dan kan hij even wachten. Maar laat hem niet langer dan 3 maanden open staan, want dan kan Dependabot stoppen met alle updates, ook die voor beveiliging. Wil je de update niet? Sluit de pull request dan.
 
-**...de stroomprijzen niet vernieuwen?** De site blijft werken met de oude prijzen. Meestal ligt het aan de bron. Start de taak een dag later opnieuw: Actions, `refresh`, Run workflow.
+Zet zelf geen extra wijzigingen in een pull request van Dependabot. Dan gaat hij niet meer vanzelf online.
 
-**...je alles even stil wilt zetten?** Ga naar Actions, kies de taak en klik op Disable workflow. Je krijgt daar dan wel een issue over, zodat je het niet vergeet.
+**...de stroomprijzen niet vernieuwen?** De site blijft werken met de oude prijzen. Meestal ligt het aan de bron. Start de taak een dag later opnieuw: Actions, `refresh`, Run workflow. Doe dat ook als er een pull request met nieuwe prijzen blijft open staan. Staat er in de uitslag dat er te veel oude prijzen zijn veranderd? Dan helpt opnieuw starten niet. Controleer de prijzen bij de bron en haal ze op je eigen computer op.
+
+**...je alles even stil wilt zetten?** Ga naar Actions, kies de taak en klik op Disable workflow. Bij de volgende wekelijkse controle krijg je daar een issue over, zodat je het niet vergeet. Alleen als je `monitor` zelf uitzet, krijg je niets meer te horen.
 
 ## De sleutel voor nieuwe prijzen
 
@@ -62,5 +64,6 @@ Is de sleutel uitgelekt? Verwijder hem bij de app, maak een nieuwe en vervang he
 
 ## Goed om te weten
 
+- **Lukt het klaarzetten van de controle elk uur niet**, bijvoorbeeld door een storing bij GitHub? Dan komt er geen issue, want dat zegt niets over de site. Blijft het misgaan, dan meldt de wekelijkse controle het.
 - **Na 60 dagen zonder activiteit zet GitHub alle geplande taken uit.** De nieuwe prijzen elke maand voorkomen dat. Gaat dat mis, dan waarschuwt de wekelijkse controle al na 40 dagen. Staat alles eenmaal uit, dan komt er van ons geen issue meer.
 - **Verandert het adres van de site?** Pas dan `SITE_URL` aan in `.github/workflows/monitor.yml`.

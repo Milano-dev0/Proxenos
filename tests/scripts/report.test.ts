@@ -39,5 +39,9 @@ describe('report', () => {
     expect(calls[0].join(' ')).toContain(RUN);
   });
 
+  it('closes every copy: two runs at the same time can each open one', () => {
+    expect(run(true, [{ number: 7, title: TITLE }, { number: 9, title: TITLE }]).map((c) => c[2])).toEqual(['7', '9']);
+  });
+
   it('does nothing when all is well', () => expect(run(true, [])).toEqual([]));
 });

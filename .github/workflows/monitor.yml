@@ -25,9 +25,11 @@ jobs:
   smoke:
     if: inputs.which == 'hourly' || github.event.schedule == '17 * * * *'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     permissions:
       contents: read
+    outputs:
+      test: ${{ steps.test.outcome }} # 'skipped' when the preparation failed: that says nothing about the site
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -39,6 +41,9 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps --only-shell chromium
       - name: Three tries, a minute apart, so a deploy or a hiccup is no alarm
+        id: test
+        continue-on-error: true # the issue tells it once; a red run could send an email every hour
+        timeout-minutes: 10
         run: |
           for try in 1 2 3; do
             npx playwright test --project=chromium --grep @smoke && exit 0
@@ -103,6 +108,16 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check:dates
+      - name: Is the newest version online, at most a day later?
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          live=$(curl -sSf --retry 3 "$SITE_URL/open/" | grep -oE 'commit/[0-9a-f]{40}' | head -1 | cut -d/ -f2)
+          due=$(gh api "repos/$GITHUB_REPOSITORY/commits?sha=main&until=$(date -u -d '1 day ago' +%FT%TZ)&per_page=1" --jq '.[0].sha')
+          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$due...$live" --jq .status)
+          echo "live: $live, at least expected: $due, difference: $status"
+          case "$status" in ahead | identical) ;; *) echo "::error::Cloudflare did not publish the newest version"; exit 1 ;; esac
       # GitHub switches schedules off after 60 days without activity. When that happens to this one too, only GitHub's own email tells.
       - name: Is every workflow switched on?
         if: ${{ !cancelled() }}
@@ -114,12 +129,12 @@ jobs:
 
   report-smoke:
     needs: smoke
-    if: ${{ !cancelled() && needs.smoke.result != 'skipped' }}
+    if: ${{ !cancelled() && contains(fromJSON('["success", "failure"]'), needs.smoke.outputs.test) }}
     permissions: { contents: read, issues: write }
     uses: ./.github/workflows/report.yml
     with:
       title: De site werkt niet
-      ok: ${{ needs.smoke.result == 'success' }}
+      ok: ${{ needs.smoke.outputs.test == 'success' }}
       advice: De rekentool gaf drie keer achter elkaar geen uitkomst. Open de site zelf. Doet die het ook niet? Zet dan in Cloudflare de vorige versie terug.
 
   report-site:
@@ -150,4 +165,4 @@ jobs:
     with:
       title: Er loopt onderhoud achter
       ok: ${{ needs.upkeep.result == 'success' }}
-      advice: Een bron is langer dan een jaar niet gecontroleerd, de stroomprijzen zijn te oud, of een automatische taak staat uit. In de uitslag staat welke.
+      advice: Een bron is langer dan een jaar niet gecontroleerd, de stroomprijzen zijn te oud, de nieuwste versie staat niet online, of een automatische taak staat uit. In de uitslag staat welke.

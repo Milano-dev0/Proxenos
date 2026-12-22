@@ -6,6 +6,11 @@ on: pull_request
 
 permissions: {}
 
+# the newest state of a PR decides
+concurrency:
+  group: auto-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   dependabot:
     # the account that opened the PR: unlike a commit's author, nobody can fake this
@@ -23,22 +28,31 @@ jobs:
     steps:
       - uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
         id: update
+      # an extra commit would otherwise go live with the update, without anyone looking at it
+      - name: Only Dependabot's own, signed commits
+        run: |
+          commits=$(gh api --paginate "repos/$GH_REPO/pulls/$PR/commits" --jq '.[] | "\(.author.login) \(.commit.verification.verified) \(.sha)"') # on its own line: a failure here must stop the job
+          other=$(echo "$commits" | grep -v '^dependabot\[bot\] true ' || true)
+          if [ -z "$commits" ] || [ -n "$other" ]; then echo "::error::Not only commits by Dependabot: $other"; exit 1; fi
       - name: Only the files an update may touch
         run: |
-          files=$(gh pr view "$PR" --json files --jq '.files[].path') # on its own line: a failure here must stop the job
+          files=$(gh pr view "$PR" --json files --jq '.files[].path')
           other=$(echo "$files" | grep -vE '^(package\.json|package-lock\.json|\.github/workflows/[a-z-]+\.yml)$' || true)
           if [ -n "$other" ]; then echo "::error::Dependabot changed other files: $other"; exit 1; fi
-      - name: Merge when green, or wait for the owner
+      - name: Merge a small update when every check is green
+        id: merge
         env:
           TYPE: ${{ steps.update.outputs.update-type }}
         run: |
-          wait_for_owner() {
-            gh label create wacht-op-jou --color FBCA04 --description "Alleen jij kunt dit goedkeuren" --force
-            gh pr edit "$PR" --add-label wacht-op-jou
-          }
           case "$TYPE" in
             version-update:semver-minor | version-update:semver-patch)
               # GitHub may refuse this for a PR that changes workflow files; then it waits too
-              gh pr merge "$PR" --auto --squash || wait_for_owner ;;
-            *) wait_for_owner ;;
+              gh pr merge "$PR" --auto --squash || echo "wait=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "wait=true" >> "$GITHUB_OUTPUT" ;;
           esac
+      - name: Otherwise it waits for the owner
+        if: ${{ failure() || steps.merge.outputs.wait }}
+        run: |
+          gh pr merge "$PR" --disable-auto || echo "auto-merge was not on"
+          gh label create wacht-op-jou --color FBCA04 --description "Alleen jij kunt dit goedkeuren" --force
+          gh pr edit "$PR" --add-label wacht-op-jou

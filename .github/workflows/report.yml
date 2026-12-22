@@ -15,6 +15,8 @@ jobs:
   issue:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    concurrency:
+      group: report-${{ inputs.title }} # two at once would each open an issue
     permissions:
       contents: read
       issues: write

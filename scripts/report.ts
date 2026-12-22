@@ -14,9 +14,9 @@ export interface Report {
 
 export function report({ title, ok, advice, runUrl, owner }: Report, gh: (args: string[]) => string): void {
   const open = JSON.parse(gh(['issue', 'list', '--state', 'open', '--label', 'automatisch', '--limit', '200', '--json', 'number,title'])) as { number: number; title: string }[];
-  const same = open.find((i) => i.title === title);
-  if (ok && same) gh(['issue', 'close', String(same.number), '--comment', `Opgelost: de controle slaagt weer. ${runUrl}`]);
-  if (ok || same) return;
+  const same = open.filter((i) => i.title === title);
+  if (ok) for (const i of same) gh(['issue', 'close', String(i.number), '--comment', `Opgelost: de controle slaagt weer. ${runUrl}`]);
+  if (ok || same.length) return;
   gh(['label', 'create', 'automatisch', '--color', 'D93F0B', '--description', 'Gemaakt door een automatische controle', '--force']);
   const body = `${advice}\n\nWat er misging, staat hier: ${runUrl}\n\nDeze melding sluit vanzelf als de controle weer slaagt. Meer uitleg: docs/automation.md`;
   gh(['issue', 'create', '--title', title, '--body', body, '--label', 'automatisch', '--assignee', owner]); // assigning sends the email
