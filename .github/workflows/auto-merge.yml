@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Dependabot's small updates merge themselves once every required check is green. Major updates wait for the owner.
+name: auto-merge
+
+on: pull_request
+
+permissions: {}
+
+jobs:
+  dependabot:
+    # the account that opened the PR: unlike a commit's author, nobody can fake this
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write # labels
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+        id: update
+      - name: Only the files an update may touch
+        run: |
+          files=$(gh pr view "$PR" --json files --jq '.files[].path') # on its own line: a failure here must stop the job
+          other=$(echo "$files" | grep -vE '^(package\.json|package-lock\.json|\.github/workflows/[a-z-]+\.yml)$' || true)
+          if [ -n "$other" ]; then echo "::error::Dependabot changed other files: $other"; exit 1; fi
+      - name: Merge when green, or wait for the owner
+        env:
+          TYPE: ${{ steps.update.outputs.update-type }}
+        run: |
+          wait_for_owner() {
+            gh label create wacht-op-jou --color FBCA04 --description "Alleen jij kunt dit goedkeuren" --force
+            gh pr edit "$PR" --add-label wacht-op-jou
+          }
+          case "$TYPE" in
+            version-update:semver-minor | version-update:semver-patch)
+              # GitHub may refuse this for a PR that changes workflow files; then it waits too
+              gh pr merge "$PR" --auto --squash || wait_for_owner ;;
+            *) wait_for_owner ;;
+          esac
