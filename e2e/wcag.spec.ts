@@ -57,6 +57,8 @@ for (const [name, go] of Object.entries(states)) {
       await page.setViewportSize({ width: 320, height: 640 }); // also what happens when a phone is turned
       await expect.poll(() => sideways(page), '320 px').toBeLessThanOrEqual(0);
       await expect.poll(() => cutOff(page), '320 px').toEqual([]);
+      await page.setViewportSize({ width: 640, height: 320 });
+      await expect.poll(() => sideways(page), 'on its side').toBeLessThanOrEqual(0);
     });
 
     test('buttons, fields and links on their own are at least 44 by 44 px (2.5.5, 2.5.8)', async ({ page }) => {
@@ -88,13 +90,15 @@ for (const [name, go] of Object.entries(states)) {
       });
     }
 
-    test('every stop of the Tab key is visible and not covered (2.4.7, 2.4.11)', async ({ page, browserName, isMobile }) => {
+    test('the Tab key gets everywhere and out again, and every stop is visible (2.1.2, 2.4.7, 2.4.11)', async ({ page, browserName, isMobile }) => {
       test.skip(browserName === 'webkit' || isMobile, 'WebKit skips links on Tab; phones have no Tab key');
       await go(page);
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
       const stops = new Set<string>();
       const bad: string[] = [];
-      for (let i = 0; i < 150; i++) {
+      let first = '';
+      let end = 'still going after 300 stops';
+      for (let i = 0; i < 300; i++) {
         await page.keyboard.press('Tab');
         const stop = await page.evaluate(() => {
           const e = document.activeElement as HTMLElement;
@@ -107,16 +111,36 @@ for (const [name, go] of Object.entries(states)) {
           for (let n: Element | null = e; n?.parentElement; n = n.parentElement) path.push([...n.parentElement.children].indexOf(n));
           return { key: path.join('.'), html: e.outerHTML.slice(0, 90), outline: s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 2, seen, free: !top || e.contains(top) || top.contains(e) || !!e.closest('label')?.contains(top) };
         });
-        if (!stop) break;
-        if (stops.has(stop.key)) break;
+        first ||= stop?.key ?? '';
+        if (!stop || stops.has(stop.key)) {
+          end = !stop || stop.key === first ? 'out' : `stuck at ${stop.html}`;
+          break;
+        }
         stops.add(stop.key);
         if (!stop.outline || !stop.seen || !stop.free) bad.push(`${JSON.stringify({ outline: stop.outline, seen: stop.seen, free: stop.free })} ${stop.html}`);
       }
+      expect(end).toBe('out');
       expect(stops.size).toBeGreaterThan(5);
       expect(bad).toEqual([]);
     });
   });
 }
+
+test('long business details fit, and the email and phone links are 44 px high @a11y', async ({ page }) => {
+  await page.goto('/contact');
+  // the same markup holds "(nog in te vullen)" until the real details are filled in
+  await page.locator('dl dd').evaluateAll((all) =>
+    all.forEach((dd) => ((dd.firstElementChild ?? dd).textContent = 'klantenservice-voorbeeld@eenheellangebedrijfsnaam.example')),
+  );
+  const links = page.locator('dl dd > *');
+  expect(await links.count()).toBe(4); // email and phone, on the page and in the footer
+  for (const link of await links.all()) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
+  await page.setViewportSize({ width: 320, height: 640 });
+  expect(await sideways(page), '320 px').toBeLessThanOrEqual(0);
+  await page.setViewportSize({ width: 393, height: 700 });
+  await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+  expect(await sideways(page), 'text at 200% on a phone').toBeLessThanOrEqual(0);
+});
 
 test('every page has its own title (2.4.2) @a11y', async ({ page }) => {
   const titles: string[] = [];

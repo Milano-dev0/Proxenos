@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
-import { isPlaceholder, liveDomainProblems, missingBusinessDetails, type BusinessDetails } from '../../src/config/business';
+import { isPlaceholder, liveDomainProblems, missingBusinessDetails, telLink, type BusinessDetails } from '../../src/config/business';
 
 // Made-up details, never the real ones: these tests must keep passing after those are filled in.
 const filled: BusinessDetails = {
@@ -33,6 +33,11 @@ describe('business details', () => {
   it('recognises a {{…}} placeholder', () => {
     expect(isPlaceholder('{{X}}')).toBe(true);
     expect(isPlaceholder('info@proxenos.xyz')).toBe(false);
+    expect(isPlaceholder(' '), 'an empty field').toBe(true);
+  });
+
+  it.each([['010 123 45 67', 'tel:0101234567'], ['+31 (0)10 123 45 67', 'tel:+31101234567'], ['+31-10-1234567', 'tel:+31101234567']])('makes a phone link of %s', (phone, link) => {
+    expect(telLink(phone)).toBe(link);
   });
 });
 
@@ -43,6 +48,7 @@ describe('the lock on the live domain', () => {
   it('blocks a domain while details are missing', () => {
     expect(liveDomainProblems(live, empty)).toEqual(REQUIRED);
     expect(liveDomainProblems({ route: 'proxenos.xyz/*' }, empty)).toEqual(REQUIRED);
+    expect(liveDomainProblems({ env: { production: live } }, empty)).toEqual(REQUIRED);
     expect(liveDomainProblems(live, { ...filled, vatId: empty.vatId })).toEqual(['vatId']);
   });
   it('allows a domain once everything is filled in', () => expect(liveDomainProblems(live, filled)).toEqual([]));

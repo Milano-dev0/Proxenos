@@ -20,4 +20,9 @@ describe('Check je contract', () => {
     expect(text).toContain('geen zekerheid');
     expect(text).toContain('energiebelasting en btw');
   });
+
+  it('names every cost of switching that ACM names', () => {
+    const text = CONTRACT_POINTS.find((p) => p.id === 'overstappen')!.text.join(' ');
+    for (const part of ['opzegvergoeding', 'welkomstbonus', '6 maanden', 'stroom en gas']) expect(text).toContain(part);
+  });
 });

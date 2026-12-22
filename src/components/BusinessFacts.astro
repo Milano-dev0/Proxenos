@@ -1,25 +1,28 @@
 ---
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The business details, in the footer of every page and on /contact.
-import { BUSINESS, isPlaceholder } from '../config/business';
+import { BUSINESS, isPlaceholder, telLink } from '../config/business';
 
 const { name, address, email, phone, kvk, vatId } = BUSINESS;
+// The placeholder of a link has the link's size, so the browser tests can measure it before the details are filled in.
+const size = 'inline-block max-w-full py-3';
+const show = (v: string) => (isPlaceholder(v) ? '(nog in te vullen)' : v);
 const rows = [
   { label: 'Naam', value: name },
   { label: 'Adres', value: address },
   { label: 'E-mail', value: email, href: `mailto:${email}` },
-  { label: 'Telefoon', value: phone, href: `tel:${phone.replace(/[^+\d]/g, '')}` },
+  { label: 'Telefoon', value: phone, href: telLink(phone) },
   { label: 'KvK-nummer', value: kvk },
   { label: 'Btw-id', value: vatId },
 ];
 ---
 
-<dl class="grid grid-cols-[auto_1fr] gap-x-4">
+<dl class="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4">
   {
     rows.map(({ label, value, href }) => (
       <>
         <dt>{label}</dt>
-        <dd class="break-words">{isPlaceholder(value) ? '(nog in te vullen)' : href ? <a href={href}>{value}</a> : value}</dd>
+        <dd class="break-words">{!href ? show(value) : isPlaceholder(value) ? <span class={size}>{show(value)}</span> : <a href={href} class={size}>{value}</a>}</dd>
       </>
     ))
   }

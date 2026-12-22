@@ -10,7 +10,7 @@ Verwerkingsverantwoordelijke: zie `src/config/business.ts` (nog in te vullen).
 | Grondslag | Gerechtvaardigd belang (art. 6 lid 1 onder f) | Gerechtvaardigd belang (art. 6 lid 1 onder f) |
 | Van wie | Bezoekers | Mensen die mailen of bellen |
 | Gegevens | IP-adres, opgevraagde pagina, browsergegevens | Naam, mailadres of telefoonnummer, inhoud van het bericht |
-| Ontvangers | Cloudflare, Inc. (verwerker) | Mailbedrijf (nog in te vullen, `mailProvider`) |
+| Ontvangers | Cloudflare, Inc. (verwerker voor de logs die wij kunnen zien; zelf verantwoordelijk voor andere gegevens, zie [hun privacybeleid](https://www.cloudflare.com/privacypolicy/)) | Mailbedrijf (nog in te vullen, `mailProvider`) |
 | Buiten de EU | Verenigde Staten: EU-U.S. Data Privacy Framework, anders standaardcontractbepalingen ([DPA](https://www.cloudflare.com/cloudflare-customer-dpa/)) | Hangt af van het mailbedrijf: nog invullen |
 | Bewaartermijn | In ons dashboard maximaal 31 dagen; Cloudflare noemt zelf geen vaste termijn | Maximaal 1 jaar na het laatste bericht |
 | Beveiliging | HTTPS, strenge browserregels (CSP), geen servercode, geen database, tweestapsverificatie op de accounts (controleren) | Mailaccount met sterk wachtwoord en tweestapsverificatie (controleren) |

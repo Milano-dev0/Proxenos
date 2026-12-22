@@ -64,7 +64,9 @@ export const CONTRACT_POINTS: { id: string; title: string; text: string[]; sourc
     text: [
       'Heb je een variabel of dynamisch contract? Dan betaal je geen opzegvergoeding.',
       'Stop je eerder met een vast contract? Dan betaal je vaak wel een opzegvergoeding, ook als je zonnepanelen hebt. Het bedrag is gelijk aan het verlies van je leverancier. Is energie duurder geworden sinds je contract begon? Dan betaal je niets.',
-      'Vraag je leverancier daarom eerst om het bedrag. Zijn berekening blijft 2 maanden geldig. De opzegtermijn is maximaal 1 maand.',
+      'Heb je stroom en gas samen in één contract? Dan zeg je ze allebei op. Je kunt dan ook voor allebei een opzegvergoeding betalen.',
+      'Kreeg je een welkomstbonus? Die moet je soms terugbetalen als je opzegt binnen 6 maanden na de start van je contract. Dit kan bij elk soort contract.',
+      'Vraag je leverancier daarom eerst wat je moet betalen. Zijn berekening van de opzegvergoeding blijft 2 maanden geldig. De opzegtermijn is maximaal 1 maand. Je nieuwe leverancier regelt de overstap.',
     ],
     sources: [ACM_CANCEL],
   },

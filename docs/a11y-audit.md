@@ -22,7 +22,7 @@ Regel 4.1.1 bestaat niet meer in WCAG 2.2.
 | 1.3.1 | A | Info en relaties | voldoet | Koppen zonder sprongen, lijsten, tabellen met koppen, labels en fieldsets. Automatisch getest (axe, koppen) en code nagekeken. |
 | 1.3.2 | A | Betekenisvolle volgorde | voldoet | De volgorde in de code is de volgorde op het scherm. Code nagekeken. |
 | 1.3.3 | A | Zintuiglijke eigenschappen | voldoet | Teksten verwijzen naar namen van knoppen, niet naar kleur of plek alleen. Code nagekeken. |
-| 1.3.4 | AA | Weergavestand | voldoet | Staand en liggend werken; na draaien past de grafiek zich aan. Automatisch getest (breedte veranderen). |
+| 1.3.4 | AA | Weergavestand | voldoet | Staand en liggend werken; na draaien past de grafiek zich aan. Automatisch getest (320 bij 640 en 640 bij 320). |
 | 1.3.5 | AA | Doel van invoer | n.v.t. | We vragen geen persoonlijke gegevens. |
 | 1.4.1 | A | Gebruik van kleur | voldoet | Links zijn onderstreept, fouten staan in tekst, de lijnen in de grafiek verschillen ook in dikte en streepjes. Code nagekeken. |
 | 1.4.2 | A | Geluid | n.v.t. | Geen geluid. |
