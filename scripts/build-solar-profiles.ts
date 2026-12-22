@@ -2,8 +2,9 @@
 // Build normalised solar profiles (Wh per kWp per quarter-hour) for four orientations from PVGIS.
 // PVGIS may only be called from scripts, never from the browser (JRC: no AJAX; 30 calls/s per IP).
 // Run: npm run data:solar
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { toLocalGrid } from '../src/engine/time';
+import { writeData } from './lib/data-file';
 import { checkSolar, parsePvgisTime, toLocalYear } from './lib/solar';
 
 const LAT = 52.1; // central Netherlands (De Bilt)
@@ -48,20 +49,18 @@ if (problems.length) {
 }
 
 mkdirSync('public/data', { recursive: true });
-writeFileSync(
-  'public/data/solar.json',
-  JSON.stringify({
-    source: 'PVGIS 5.3',
-    license: 'Free use with acknowledgement (PVGIS usage conditions)',
-    credit: 'Data and calculations based on PVGIS – © European Union, Joint Research Centre',
-    fetchedOn: new Date().toISOString().slice(0, 10),
-    year: YEAR,
-    lat: LAT,
-    lon: LON,
-    lossPct: LOSS,
-    whPerKwp,
-  }),
-);
+const wrote = writeData('public/data/solar.json', {
+  source: 'PVGIS 5.3',
+  license: 'Free use with acknowledgement (PVGIS usage conditions)',
+  credit: 'Data and calculations based on PVGIS – © European Union, Joint Research Centre',
+  fetchedOn: new Date().toISOString().slice(0, 10),
+  year: YEAR,
+  lat: LAT,
+  lon: LON,
+  lossPct: LOSS,
+  whPerKwp,
+});
+if (!wrote) console.log('nothing new');
 for (const [k, v] of Object.entries({ south, eastWest, east, west })) {
   console.log(`${k}: ${(v.reduce((a, b) => a + b, 0) / 1000).toFixed(0)} kWh/kWp`);
 }

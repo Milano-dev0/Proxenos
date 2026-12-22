@@ -124,3 +124,12 @@ export function monthText(yyyyMm: string): string {
   const [y, m] = yyyyMm.split('-').map(Number);
   return `${new Date(Date.UTC(y, m - 1, 1)).toLocaleString('nl-NL', { month: 'long', timeZone: 'UTC' })} ${y}`;
 }
+
+const SHORT_MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+/** from inclusive, to exclusive (both YYYY-MM-01) -> 'dec 2024 t/m nov 2025' */
+export function months(from: string, to: string) {
+  const [fy, fm] = from.split('-').map(Number);
+  const [ty, tm] = to.split('-').map(Number);
+  const [ly, lm] = tm === 1 ? [ty - 1, 12] : [ty, tm - 1];
+  return `${SHORT_MONTHS[fm - 1]} ${fy} t/m ${SHORT_MONTHS[lm - 1]} ${ly}`;
+}

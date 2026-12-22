@@ -3,23 +3,16 @@
 // All texts are concept (B1) — laten controleren.
 import { day, FIXED, ITEMS, type AssumptionKey } from '../app/assumptions';
 import type { CalcResult } from '../app/calc';
+import { months } from '../app/format';
 import type { FieldErrors, FormState } from '../app/form';
 import type { Sourced } from '../config/tariffs-2027';
 import { Field } from './Field';
 
-const SHORT_MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
 const RESOLUTION: Record<string, string> = {
   '15min': 'kwartierprijzen',
   '60min': 'uurprijzen',
   mixed: 'uurprijzen tot oktober 2025, daarna kwartierprijzen', // the day-ahead market moved to quarters on 1 Oct 2025
 };
-/** from inclusive, to exclusive (both YYYY-MM-01) -> 'dec 2024 t/m nov 2025' */
-function months(from: string, to: string) {
-  const [fy, fm] = from.split('-').map(Number);
-  const [ty, tm] = to.split('-').map(Number);
-  const [ly, lm] = tm === 1 ? [ty - 1, 12] : [ty, tm - 1];
-  return `${SHORT_MONTHS[fm - 1]} ${fy} t/m ${SHORT_MONTHS[lm - 1]} ${ly}`;
-}
 
 function Source({ s }: { s: Sourced<unknown> }) {
   return (
