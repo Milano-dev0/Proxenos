@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
-import { SLOTS, slotIndex, toLocalGrid, weekdaysOf } from '../../src/engine/time';
+import { amsterdamOffsetMin, SLOTS, slotIndex, toLocalGrid, weekdaysOf } from '../../src/engine/time';
 
 const H = 3_600_000;
 const Q = 900_000;
@@ -102,5 +102,16 @@ describe('weekdaysOf', () => {
     expect(w[0]).toBe(4); // 2026-01-01 is a Thursday
     expect(w[334]).toBe(1); // 2025-12-01 is a Monday
     expect(w.length).toBe(365);
+  });
+});
+
+describe('amsterdamOffsetMin', () => {
+  it('agrees with the time zone database for every hour of 2024-2027', () => {
+    const hourOf = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Amsterdam', hour: '2-digit', hourCycle: 'h23' });
+    const wrong: string[] = [];
+    for (let t = Date.UTC(2024, 0, 1); t < Date.UTC(2028, 0, 1); t += 3_600_000) {
+      if (new Date(t + amsterdamOffsetMin(t) * 60_000).getUTCHours() !== Number(hourOf.format(t))) wrong.push(new Date(t).toISOString());
+    }
+    expect(wrong).toEqual([]);
   });
 });

@@ -12,4 +12,12 @@ describe('the engine stays out of the first load', () => {
     const offenders = files.filter((f) => /^import (?!type )[^;]*from '(\.\.\/)+engine';/m.test(readFileSync(f, 'utf8')));
     expect(offenders).toEqual([]);
   });
+
+  it('island code loads the CSV reader only with import()', () => {
+    const files = ['src/app', 'src/components']
+      .flatMap((d) => readdirSync(d, { recursive: true, encoding: 'utf8' }).map((f) => `${d}/${f.replaceAll('\\', '/')}`))
+      .filter((f) => /\.tsx?$/.test(f));
+    const offenders = files.filter((f) => /^(import|export) (?!type )[^;]*from '(\.\.\/)+csv\//m.test(readFileSync(f, 'utf8')));
+    expect(offenders).toEqual([]);
+  });
 });

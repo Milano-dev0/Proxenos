@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createCalculator, type CalcResult } from '../app/calc';
 import { defaultForm, validate, type FieldErrors, type FormState } from '../app/form';
 import { verdictText } from '../app/format';
+import type { Upload } from '../app/upload';
 import { Assumptions, type AssumptionKey } from './Assumptions';
 import { QuickForm } from './QuickForm';
 import { Result } from './Result';
@@ -16,13 +17,14 @@ const STATUS_TEXT: Record<Status, string> = {
   error: 'Er ging iets mis bij het rekenen. Probeer het opnieuw.',
 };
 const FIELD_ORDER = Object.keys(defaultForm());
-const rank = (id: string) => (FIELD_ORDER.includes(id) ? FIELD_ORDER.indexOf(id) : FIELD_ORDER.length); // edits.* sit below the form
+const rank = (id: string) => (id === 'csvFile' ? 0 : FIELD_ORDER.includes(id) ? FIELD_ORDER.indexOf(id) : FIELD_ORDER.length); // edits.* sit below the form
 const byFormOrder = (errors: FieldErrors) => (Object.entries(errors) as [string, string][]).sort(([a], [b]) => rank(a) - rank(b));
 
 export default function Calculator() {
   const calc = useRef<ReturnType<typeof createCalculator>>(null);
   const [form, setForm] = useState<FormState>(defaultForm);
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [upload, setUpload] = useState<Upload | null>(null);
   const [status, setStatus] = useState<Status>('idle');
   const [result, setResult] = useState<CalcResult | null>(null);
   const [focusErrors, setFocusErrors] = useState(0);
@@ -44,7 +46,7 @@ export default function Calculator() {
   };
 
   const submit = async () => {
-    const v = validate(form);
+    const v = validate(form, upload?.state === 'ok' ? upload.usage : null);
     if (!v.ok) {
       setErrors(v.errors);
       setFocusErrors((n) => n + 1);
@@ -64,7 +66,10 @@ export default function Calculator() {
     }
   };
 
-  const listed = byFormOrder(errors);
+  // a good file answers "choose a file first" at once; the other errors wait for the next click
+  const shown = { ...errors };
+  if (upload?.state === 'ok') delete shown.csvFile;
+  const listed = byFormOrder(shown);
   return (
     <div data-ready={ready || undefined}>
       {listed.length > 0 && (
@@ -79,7 +84,15 @@ export default function Calculator() {
           </ul>
         </div>
       )}
-      <QuickForm form={form} errors={errors} onChange={(p) => setForm((f) => ({ ...f, ...p }))} onSubmit={submit} busy={status === 'busy'} />
+      <QuickForm
+        form={form}
+        errors={shown}
+        onChange={(p) => setForm((f) => ({ ...f, ...p }))}
+        upload={upload}
+        onUpload={setUpload}
+        onSubmit={submit}
+        busy={status === 'busy'}
+      />
 
       <div aria-live="polite" className="mt-8 text-xl font-bold">
         {status === 'idle' && result ? verdictText(result) : STATUS_TEXT[status]}

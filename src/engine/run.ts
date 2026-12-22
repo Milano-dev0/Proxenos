@@ -4,7 +4,7 @@ import { BATTERY, DAL_PRESETS, DYNAMIC_DEFAULT, FEED_IN_COST, SHIFT_WINDOWS, TAX
 import { dalMask, type Contract, type DalWindow, type DynamicContract } from './bill';
 import { HOLIDAY_DAYS } from './holidays';
 import type { Household } from './options';
-import { buildProfiles, type Orientation, type QuickInput } from './profile';
+import { buildProfiles, measuredProfiles, type Measured, type Orientation, type QuickInput } from './profile';
 import { evaluate, type Assumptions, type Range } from './scenarios';
 import type { Flex } from './shift';
 import { SLOTS, SLOTS_PER_DAY, weekdaysOf, type Series } from './time';
@@ -32,6 +32,8 @@ export interface Edits {
 
 export interface RunInput {
   quick: QuickInput;
+  /** A smart-meter file. It replaces the yearly import and export in `quick`, which then only gives the panels. */
+  measured?: Measured;
   /** The current contract. A fixed contract's feed-in cost is not read: it comes from the range or `edits.feedInCost`. */
   contract: Contract;
   dal: keyof typeof DAL_PRESETS | 'een' | DalWindow;
@@ -42,19 +44,21 @@ export interface RunInput {
 export interface RunOutput extends ReturnType<typeof evaluate> {
   pricesThrough: string;
   pvScaled: boolean;
+  measured: Measured['resolution'] | null;
   usedEdits: (keyof Edits)[];
   /** The yearly average day: load and PV in kW per quarter-hour, 96 values each. */
   day: { load: number[]; pv: number[] };
 }
 
 // The load profile is shaped on the 2027 calendar, so off-peak weekends and holidays use 2027 too.
+// shortcut: a meter file gets its own weekends but the 2027 holidays; add its year's holidays if those few days matter
 const WEEKDAYS_2027 = weekdaysOf('2027-01-01');
 
 /** The off-peak mask run() bills with; the load-profile build checks it against Het Normo's own calendar. */
-export function dalFor(dal: RunInput['dal']): Uint8Array {
+export function dalFor(dal: RunInput['dal'], weekdays = WEEKDAYS_2027): Uint8Array {
   if (dal === 'een') return new Uint8Array(SLOTS);
   const w: DalWindow = typeof dal === 'string' ? { ...DAL_PRESETS[dal], holidays: HOLIDAY_DAYS } : dal;
-  return dalMask(w, WEEKDAYS_2027);
+  return dalMask(w, weekdays);
 }
 
 /** Mean over the year of each quarter-hour of the day, in kW (kWh per quarter x 4). */
@@ -78,7 +82,8 @@ export function run(input: RunInput, data: RunData): RunOutput {
   });
   const range = (r: Range, edit: number | undefined): Range => (edit === undefined ? r : { low: edit, high: edit });
 
-  const { load, pv, pvScaled } = buildProfiles(input.quick, data);
+  const m = input.measured;
+  const { load, pv, pvScaled } = m ? measuredProfiles(input.quick, m, data) : buildProfiles(input.quick, data);
   const household: Household = {
     load,
     pv,
@@ -91,7 +96,7 @@ export function run(input: RunInput, data: RunData): RunOutput {
     }),
     flex: input.flex,
     windows: SHIFT_WINDOWS,
-    dal: dalFor(input.dal),
+    dal: dalFor(input.dal, m && weekdaysOf(m.firstLocalDate)),
   };
   const assumptions: Assumptions = {
     spots: data.prices,
@@ -115,6 +120,7 @@ export function run(input: RunInput, data: RunData): RunOutput {
     ...evaluate(household, assumptions),
     pricesThrough: data.pricesThrough,
     pvScaled,
+    measured: m?.resolution ?? null,
     usedEdits,
     day: { load: averageDay(load), pv: averageDay(pv) },
   };

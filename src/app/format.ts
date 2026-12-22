@@ -93,8 +93,15 @@ export function bestCard({ cards, verdict }: Pick<RunOutput, 'cards' | 'verdict'
     .reduce((a, b) => (value(b) > value(a) ? b : a)).id;
 }
 
-export function notesText({ pvScaled, usedEdits }: Pick<RunOutput, 'pvScaled' | 'usedEdits'>): string[] {
+export function notesText({ pvScaled, measured, usedEdits }: Pick<RunOutput, 'pvScaled' | 'measured' | 'usedEdits'>): string[] {
   const notes: string[] = [];
+  if (measured === 'quarter') notes.push('Berekend met de gegevens uit je eigen bestand.');
+  if (measured === 'day') {
+    notes.push(
+      'Berekend met je eigen bestand. Daarin staat één stand per dag. ' +
+        'De uitkomst is daardoor minder nauwkeurig dan met een bestand per kwartier.',
+    );
+  }
   if (pvScaled) {
     notes.push(
       'Je levert meer stroom terug dan je panelen volgens ons maken. We rekenen daarom met meer zonnepanelen. ' +

@@ -53,6 +53,17 @@ No load, no PV. Prices: € 0.05 in slots 8–15 (02:00–03:45), € 0.40 in sl
 - Discharge 4.743 × √0.9 = **4.5 kWh**, exported in slots 72–79.
 - Flat day, or cheap 0.19 against dear 0.20 (0.20 × 0.9 = 0.18 < 0.19): **no trading**.
 
+## M1 — a smart-meter file
+
+1 kWp that makes 0.3 kWh in slots 40–59 (6.0 kWh/day). The meter shows, per day, an export of 0.2 in slots 40–55 and 0.1 in slots 60–63 (3.6 kWh), and an import of 0.1 in slots 72–87 (1.6 kWh).
+
+- Solar power used directly: 6.0 − 3.6 = 2.4 kWh. Room for it (what the panels should make beyond the measured export): 16 × 0.1 + 4 × 0.3 = 2.8 kWh. So every slot gets **6/7** of its room.
+- Slot 40: PV 0.2 + 0.1 × 6/7 = **0.2857**, load 0.1 × 6/7 = **0.0857**. PV − load is still the measured 0.2.
+- Slots 60–63: the panels should make nothing, but the meter shows export. PV = that export, **0.1**.
+- With 0 kWp filled in: PV is taken as 3.6 / 0.9 = **4.0 kWh/day** on the south shape (at least 10% self-use).
+
+A file with one reading per day, import 5 and export 2 kWh: use = 5 + 6 − 2 = **9 kWh**, spread over the day like the standard profile. A day with 9 kWh export, more than the 6 the panels should make: PV = 9 / 0.9 = **10**, use = 5 + 10 − 9 = **6 kWh**.
+
 ## Ranges and verdict
 
 - 24 runs = 3 price periods × feed-in costs low/high × efficiency low/high × battery cost low/high. Battery cost per year: the low corner is the low price divided by the long lifetime (e.g. 5000 / 15 = **€ 333.33**), the high corner the high price divided by the short lifetime (7000 / 10 = **€ 700**).

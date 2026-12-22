@@ -23,16 +23,24 @@ Sources:
 - PVGIS API: <https://joint-research-centre.ec.europa.eu/photovoltaic-geographical-information-system-pvgis/getting-started-pvgis/api-non-interactive-service_en>
 - Het Normo profiles: <https://energiedatawijzer.nl/documenten/profielen-elektriciteit-2027/>
 
+**A user's own meter export (CSV).** Not a data source of ours: it is read in the browser and never sent or
+stored. Its clock: a stated offset (`Z`, `+02:00`) wins; a time column with UTC or GMT in its name is UTC;
+otherwise it is Dutch local time. A file with a time in the hour the Dutch clock skips in spring is read as
+winter time (UTC+1) all year. HomeWizard's layout comes from its
+[help page](https://helpdesk.homewizard.com/en/articles/6664029-how-to-export-and-use-csv-files) (checked on
+2026-12-22): cumulative readings, each at the time in its row, on the Dutch clock.
+
 Rejected price sources: ENTSO-E Transparency Platform (day-ahead prices are
 not on its list of data free for re-use; they come from the power exchanges,
 and the API needs a token) and EnergyZero (no published licence for its API).
 
-## Code shipped to the browser (from M2b)
+## Code shipped to the browser
 
 | Library | Licence | Use |
 |---|---|---|
 | React, React DOM | MIT | The one calculator island on `/bereken` |
 | uPlot | MIT | The typical-day chart on `/bereken` |
+| Papa Parse | MIT | Reading a meter export (CSV) on `/bereken`; loaded only when a file is read |
 
 Build-only tools (Astro, Vite, Vitest, tsx, fflate, ESLint, TypeScript) are
 not shipped to visitors; their licences are in `node_modules` and the lockfile.

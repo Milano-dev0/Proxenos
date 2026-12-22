@@ -14,20 +14,19 @@ export function slotIndex(month: number, day: number, minuteOfDay: number): numb
   return (CUM_DAYS[month - 1] + day - 1) * SLOTS_PER_DAY + Math.floor(minuteOfDay / 15);
 }
 
-const fmt = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Europe/Amsterdam',
-  hourCycle: 'h23',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-});
+/** The Dutch clock's distance from UTC: the EU rule, much faster than Intl for a year of quarter-hours. */
+export function amsterdamOffsetMin(utcMs: number): 60 | 120 {
+  const y = new Date(utcMs).getUTCFullYear();
+  const lastSunday = (month: number) => {
+    const end = new Date(Date.UTC(y, month, 31)); // March and October have 31 days
+    return Date.UTC(y, month, 31 - end.getUTCDay(), 1);
+  };
+  return utcMs >= lastSunday(2) && utcMs < lastSunday(9) ? 120 : 60;
+}
 
 function local(utcMs: number) {
-  const p: Record<string, string> = {};
-  for (const { type, value } of fmt.formatToParts(utcMs)) p[type] = value;
-  return { y: +p.year, m: +p.month, d: +p.day, min: +p.hour * 60 + +p.minute };
+  const t = new Date(utcMs + amsterdamOffsetMin(utcMs) * 60_000);
+  return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate(), min: t.getUTCHours() * 60 + t.getUTCMinutes() };
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
