@@ -37,6 +37,11 @@ describe('Result', () => {
     expect(text).toContain('Met jouw eigen waarde voor: rendement van de batterij.');
   });
 
+  it('sends people to their contract before the next step', () => {
+    expect(out).toContain('<a href="/contract">Eerst je contract checken</a>');
+    expect(out.indexOf('Eerst je contract checken')).toBeLessThan(out.indexOf('Volgende stap'));
+  });
+
   it('never shows NaN or undefined', () => {
     expect(text).not.toMatch(/NaN|undefined/);
   });

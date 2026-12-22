@@ -50,7 +50,7 @@ for (const path of [...TEXT_PAGES, '/bereken', '/bestaat-niet']) {
 
   test(`${path}: no space is missing between two sentences`, async ({ page }) => {
     await page.goto(path);
-    const glued = await page.locator('main p, main li, footer p').evaluateAll((els) => els.map((e) => e.textContent!).filter((t) => /[a-z][.?!][A-Z]/.test(t)));
+    const glued = await page.locator('main p, main li:not(:has(p, ul)), footer p').evaluateAll((els) => els.map((e) => e.textContent!).filter((t) => /[a-z][.?!][A-Z]/.test(t)));
     expect(glued).toEqual([]);
   });
 

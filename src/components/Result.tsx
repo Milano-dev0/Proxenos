@@ -75,6 +75,9 @@ export function Result({ result, children }: { result: CalcResult; children?: Re
       </ol>
       <TypicalDay day={result.day} />
       {children}
+      <p className="mt-8">
+        Wil je overstappen of iets kopen? <a href="/contract">Eerst je contract checken</a>
+      </p>
       <NextStep best={bestCard(result)} />
     </div>
   );
