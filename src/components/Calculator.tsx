@@ -4,8 +4,10 @@ import { useEffect, useRef, useState } from 'react';
 import { createCalculator, type CalcResult } from '../app/calc';
 import { defaultForm, validate, type FieldErrors, type FormState } from '../app/form';
 import { verdictText } from '../app/format';
+import { fromText, load } from '../app/keep';
 import type { Upload } from '../app/upload';
 import { Assumptions, type AssumptionKey } from './Assumptions';
+import { KeepInput } from './KeepInput';
 import { QuickForm } from './QuickForm';
 import { Result } from './Result';
 
@@ -30,7 +32,31 @@ export default function Calculator() {
   const [focusErrors, setFocusErrors] = useState(0);
   const [edited, setEdited] = useState(false);
   const [ready, setReady] = useState(false);
-  useEffect(() => setReady(true), []); // effects run after hydration: the browser tests wait for data-ready
+  const [filled, setFilled] = useState('');
+
+  // After hydration: fill in a shared link (also one pasted into an open tab), or else what was saved here.
+  useEffect(() => {
+    const fill = (f: FormState, message: string) => {
+      setForm(f);
+      setErrors({});
+      setResult(null);
+      setFilled(message);
+    };
+    const readLink = () => {
+      const shared = fromText(location.hash);
+      if (!shared) return false;
+      history.replaceState(null, '', location.pathname + location.search); // the numbers don't stay in the address
+      fill(shared, 'We hebben de getallen uit de link ingevuld. Controleer ze en klik op Bereken.');
+      return true;
+    };
+    if (!readLink()) {
+      const saved = load();
+      if (saved) fill(saved, 'We hebben je bewaarde getallen ingevuld.');
+    }
+    setReady(true); // the browser tests wait for data-ready
+    window.addEventListener('hashchange', readLink);
+    return () => window.removeEventListener('hashchange', readLink);
+  }, []);
 
   useEffect(() => {
     if (!focusErrors) return;
@@ -72,6 +98,9 @@ export default function Calculator() {
   const listed = byFormOrder(shown);
   return (
     <div data-ready={ready || undefined}>
+      <p role="status" className="mt-4 font-semibold">
+        {filled}
+      </p>
       {listed.length > 0 && (
         <div className="mt-6 rounded border-2 border-error p-4">
           <h2 className="font-bold text-error">Controleer deze velden:</h2>
@@ -112,6 +141,7 @@ export default function Calculator() {
           )}
         </Result>
       )}
+      <KeepInput form={form} />
     </div>
   );
 }
