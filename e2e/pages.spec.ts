@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from '@playwright/test';
 import { CSP_DIRECTIVES } from '../src/config/csp';
-import { seriousViolations } from './helpers';
+import { sentPolicy, seriousViolations } from './helpers';
 
 test('the home page has no scripts, one h1, a working skip link and a link to the calculator', async ({ page, isMobile, browserName }) => {
   await page.goto('/');
@@ -28,10 +28,8 @@ test('an unknown address gets a page that helps', async ({ page }) => {
 });
 
 for (const path of ['/', '/bereken', '/bestaat-niet']) {
-  test(`${path}: carries the security policy`, async ({ page }) => {
-    await page.goto(path);
-    const policy = (await page.locator('meta[http-equiv="content-security-policy"]').getAttribute('content'))!.split(';').map((d) => d.trim());
-    expect(policy).toEqual(expect.arrayContaining([...CSP_DIRECTIVES]));
+  test(`${path}: carries the security policy`, async ({ request }) => {
+    expect(await sentPolicy(request, path)).toEqual(expect.arrayContaining([...CSP_DIRECTIVES]));
   });
 
   test(`${path}: no serious accessibility problems @a11y`, async ({ page }) => {
