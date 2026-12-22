@@ -6,7 +6,8 @@ import { defaultForm, validate, type FieldErrors, type FormState } from '../app/
 import { verdictText } from '../app/format';
 import { fromText, load } from '../app/keep';
 import type { Upload } from '../app/upload';
-import { Assumptions, type AssumptionKey } from './Assumptions';
+import type { AssumptionKey } from '../app/assumptions';
+import { Assumptions } from './Assumptions';
 import { KeepInput } from './KeepInput';
 import { QuickForm } from './QuickForm';
 import { Result } from './Result';

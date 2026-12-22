@@ -27,7 +27,7 @@ test('an unknown address gets a page that helps', async ({ page }) => {
   expect(await page.locator('script').count()).toBe(0);
 });
 
-for (const path of ['/', '/bereken', '/bestaat-niet']) {
+for (const path of ['/', '/bereken', '/open', '/bestaat-niet']) {
   test(`${path}: carries the security policy`, async ({ request }) => {
     expect(await sentPolicy(request, path)).toEqual(expect.arrayContaining([...CSP_DIRECTIVES]));
   });
@@ -45,6 +45,12 @@ for (const path of ['/', '/bereken', '/bestaat-niet']) {
     await expect(page.getByRole('contentinfo').getByRole('link', { name: 'CC BY 4.0' }).first()).toBeVisible();
     await expect(page.getByRole('contentinfo')).toContainText('Onze eigen teksten: CC BY 4.0');
     await expect(page.locator('a[href*="undefined"]')).toHaveCount(0);
+  });
+
+  test(`${path}: no space is missing between two sentences`, async ({ page }) => {
+    await page.goto(path);
+    const glued = await page.locator('main p, main li, footer p').evaluateAll((els) => els.map((e) => e.textContent!).filter((t) => /[a-z][.?!][A-Z]/.test(t)));
+    expect(glued).toEqual([]);
   });
 
   test(`${path}: fits a 320 px wide screen and shows the business banner`, async ({ page }) => {

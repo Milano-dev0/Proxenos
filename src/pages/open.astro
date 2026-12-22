@@ -1,0 +1,287 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// What leaves the device, how we earn money, the open books and the method. All texts are concept (B1) — laten controleren.
+import changelog from '../../CHANGELOG-assumptions.md?raw';
+import { day, FIXED, ITEMS, OTHER } from '../app/assumptions';
+import { changes } from '../app/changelog';
+import { monthText } from '../app/format';
+import { PartnerFacts } from '../components/PartnerFacts';
+import { BUSINESS, isPlaceholder } from '../config/business';
+import type { CSP_DIRECTIVES } from '../config/csp';
+import { PARTNERS } from '../config/partners';
+import { SHIFT_WINDOWS, TIE_THRESHOLD } from '../config/tariffs-2027';
+import finances from '../content/finances.json';
+import Base from '../layouts/Base.astro';
+
+const REPO = 'https://github.com/Milano-dev0/Proxenos';
+const money = (n: number) => n.toLocaleString('nl-NL', { style: 'currency', currency: 'EUR' });
+const total = (type: string) => finances.entries.filter((e) => e.type === type).reduce((sum, e) => sum + e.amount, 0);
+const hour = (min: number) => min / 60;
+const changed = changes(changelog).filter((c) => c.old !== '–');
+
+type Rule = (typeof CSP_DIRECTIVES)[number] | 'script-src' | 'style-src' | "frame-ancestors 'none'";
+const RULES: Record<Rule, string> = {
+  "default-src 'self'": 'Alles wat de pagina laadt, komt van onze eigen site.',
+  "connect-src 'self'": 'De pagina kan alleen met onze eigen site verbinding maken. Naar een andere site sturen kan dus niet.',
+  "img-src 'self'": 'Ook plaatjes komen van onze eigen site. Zo kan er geen verborgen meetplaatje in zitten.',
+  "base-uri 'self'": 'Niemand kan onze links stiekem naar een ander adres laten wijzen.',
+  "form-action 'none'": 'Geen enkel formulier kan iets versturen.',
+  "object-src 'none'": 'Er draaien geen oude plug-ins, zoals Flash.',
+  "frame-ancestors 'none'": 'Een andere site kan onze pagina niet in een eigen pagina verstoppen.',
+  'script-src': 'Alleen scripts van onze eigen site mogen draaien. Staat er code in de pagina zelf? Dan controleert je browser eerst een vingerafdruk.',
+  'style-src': 'Hetzelfde, maar dan voor de opmaak.',
+};
+const h2 = 'mt-12 text-2xl font-bold';
+const h3 = 'mt-8 text-xl font-bold';
+const cell = 'border-b border-current py-2 pr-4 text-left align-top';
+---
+
+<Base
+  title="Hoe wij werken — Proxenos"
+  description="Wat er wel en niet van je apparaat weggaat, hoe wij geld verdienen, onze inkomsten en kosten, en hoe we rekenen."
+>
+  <h1 class="mt-4 text-3xl font-bold">Hoe wij werken</h1>
+  <p class="mt-4">
+    Proxenos geeft advies over geld. Dan moet je kunnen nagaan of dat advies eerlijk is. Daarom laten we hier alles zien:
+    wat er met je gegevens gebeurt, wat wij verdienen en hoe we rekenen.
+  </p>
+  <nav aria-label="Op deze pagina" class="mt-4">
+    <ul>
+      <li><a href="#apparaat" class="inline-block py-2">Wat verlaat je apparaat?</a></li>
+      <li><a href="#geld" class="inline-block py-2">Hoe wij geld verdienen</a></li>
+      <li><a href="#boekhouding" class="inline-block py-2">Open boekhouding</a></li>
+      <li><a href="#rekenen" class="inline-block py-2">Hoe we rekenen</a></li>
+    </ul>
+  </nav>
+
+  <h2 id="apparaat" class={h2}>Wat verlaat je apparaat?</h2>
+  <p class="mt-2">
+    Je getallen, het bestand van je slimme meter en de uitkomst blijven op je eigen apparaat. We gebruiken geen cookies en
+    er staat geen script op de site dat je bezoek meet.
+  </p>
+  <div role="region" aria-label="Tabel: wat er wel en niet weggaat" tabindex="0" class="mt-4 overflow-x-auto">
+    <table class="w-full min-w-md border-collapse">
+      <thead>
+        <tr><th scope="col" class={cell}>Wat doe je?</th><th scope="col" class={cell}>Wat gaat er weg?</th><th scope="col" class={cell}>Naar wie?</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row" class={cell}>Je opent een pagina</th>
+          <td class={cell}>Je IP-adres, de pagina die je opent en gegevens over je browser. Dat is bij elke website zo.</td>
+          <td class={cell}>Cloudflare. Onze site staat op hun computers.</td>
+        </tr>
+        <tr>
+          <th scope="row" class={cell}>Je klikt op Bereken</th>
+          <td class={cell}>
+            Een vraag om de bestanden met stroomprijzen, zon en gemiddeld verbruik. Die bestanden zijn voor iedereen gelijk.
+            Ze gaan van ons naar jou.
+          </td>
+          <td class={cell}>Cloudflare</td>
+        </tr>
+        <tr>
+          <th scope="row" class={cell}>Je vult getallen in of kiest een bestand</th>
+          <td class={cell}><strong>Niets.</strong> Je browser rekent alles zelf uit.</td>
+          <td class={cell}>Niemand</td>
+        </tr>
+        <tr>
+          <th scope="row" class={cell}>Je klikt op een link naar een andere site</th>
+          <td class={cell}>Je IP-adres, zoals bij elke website. We geven niet door dat je van Proxenos komt.</td>
+          <td class={cell}>Die andere site</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 class={h3}>Je invoer bewaren of delen</h3>
+  <p class="mt-2">
+    We bewaren niets, tot je zelf klikt op "Bewaar mijn invoer op dit apparaat". Dan zet je browser je getallen op je eigen
+    apparaat. Met "Verwijder mijn bewaarde invoer" haal je ze weer weg. Het bestand van je slimme meter bewaren we nooit.
+  </p>
+  <p class="mt-2">
+    Maak je een link met je invoer? Dan staan je getallen achter het #-teken in die link. Browsers sturen dat deel niet naar
+    een website. Maar wie de link van jou krijgt, kan je getallen wel zien.
+  </p>
+
+  <h3 class={h3}>Controleer het zelf</h3>
+  <p class="mt-2">Je hoeft ons niet te geloven. Dit kan op een computer:</p>
+  <ol class="mt-2 list-decimal pl-6">
+    <li>Open <a href="/bereken">de rekentool</a> en druk op F12. Op een Mac: Option, Command en I.</li>
+    <li>Kies het tabblad Netwerk (of Network).</li>
+    <li>Vul je getallen in of kies een bestand, en klik op Bereken.</li>
+    <li>Kijk naar de lijst. Je ziet alleen bestanden die binnenkomen, allemaal van onze eigen site.</li>
+    <li>Klik op een regel. Bij Methode staat GET: je browser vraagt iets op. Er staat nergens POST, en nergens jouw getallen.</li>
+  </ol>
+
+  <h3 class={h3}>Regels voor je browser</h3>
+  <p class="mt-2">
+    Elke pagina geeft je browser strenge regels mee. Zo'n lijst heet een Content-Security-Policy. Je browser houdt alles
+    tegen wat er niet in past, ook als wij een fout zouden maken.
+  </p>
+  <dl id="regels" class="mt-2">
+    {
+      Object.entries(RULES).map(([rule, why]) => (
+        <>
+          <dt class="mt-2 font-mono">{rule}</dt>
+          <dd>{why}</dd>
+        </>
+      ))
+    }
+  </dl>
+
+  <h2 id="geld" class={h2}>Hoe wij geld verdienen</h2>
+  <p class="mt-2">
+    Proxenos is gratis. We willen geld verdienen met links naar andere bedrijven (referrals) en met vrijwillige bijdragen.
+    Later misschien ook met een eigen versie voor bijvoorbeeld een gemeente. Deze site toont nooit advertenties: geen
+    banners, geen betaalde plekken.
+  </p>
+  <h3 class={h3}>Onze regels voor referrals</h3>
+  <p class="mt-2">Een referral is een link waarvoor wij een vergoeding krijgen als je daarna iets afsluit.</p>
+  <ul class="mt-2 list-disc pl-6">
+    <li>Het advies staat vast voordat er een partner in beeld komt. Een partner kan geen betere plek kopen.</li>
+    <li>Is niets doen of verbruik verschuiven het beste voor jou? Dan zie je geen enkele referral.</li>
+    <li>Vergelijkingssites staan bovenaan. Losse leveranciers en merken staan daaronder.</li>
+    <li>Bij elke referral staat wie ons betaalt en hoeveel. De gewone link staat ernaast. Jij kiest.</li>
+    <li>Zet een partner na je klik een cookie? Dan staat dat bij de link. Op onze eigen site komen geen cookies.</li>
+    <li>We gebruiken geen kortingscodes voor vrienden, geen banners en geen meetplaatjes.</li>
+  </ul>
+  <h3 class={h3}>Onze partners</h3>
+  <PartnerFacts partners={PARTNERS} />
+  <h3 class={h3}>Vrijwillige bijdragen</h3>
+  {
+    isPlaceholder(BUSINESS.donationUrl) ? (
+      <p class="mt-2">Een bijdrage geven kan nog niet.</p>
+    ) : (
+      <p class="mt-2">
+        Heeft dit je geholpen? <a href={BUSINESS.donationUrl} rel="noopener">Steun dit project met een vrijwillige bijdrage</a>.
+      </p>
+    )
+  }
+  <p class="mt-2">
+    Bijdragen zijn bedoeld voor de kosten van de site. De betaaldienst ziet je betaalgegevens. In onze boekhouding staat
+    alleen het totaal per maand, nooit een naam.
+  </p>
+
+  <h2 id="boekhouding" class={h2}>Open boekhouding</h2>
+  <p class="mt-2">Bijgewerkt op {day(finances.updated)}.</p>
+  <div role="region" aria-label="Tabel: inkomsten en kosten per maand" tabindex="0" class="mt-4 overflow-x-auto">
+    <table class="w-full border-collapse">
+      <thead>
+        <tr><th scope="col" class={cell}>Maand</th><th scope="col" class={cell}>Soort</th><th scope="col" class={cell}>Waarvoor?</th><th scope="col" class={cell}>Bedrag</th></tr>
+      </thead>
+      <tbody>
+        {
+          finances.entries.map((e) => (
+            <tr>
+              <td class={cell}>{monthText(e.month)}</td>
+              <td class={cell}>{e.type}</td>
+              <td class={cell}>{e.source}</td>
+              <td class={cell}>{money(e.amount)}</td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+  <p class="mt-4">Alle inkomsten samen: <strong>{money(total('inkomsten'))}</strong>. Alle kosten samen: <strong>{money(total('kosten'))}</strong>.</p>
+
+  <h2 id="rekenen" class={h2}>Hoe we rekenen</h2>
+  <p class="mt-2">
+    We rekenen een heel jaar door, kwartier voor kwartier. Per kwartier kijken we hoeveel stroom je gebruikt, hoeveel je
+    panelen maken en wat stroom dan kost.
+  </p>
+  <ul class="mt-2 list-disc pl-6">
+    <li>
+      <strong>Je verbruik.</strong> Kies je een bestand per kwartier, dan gebruiken we je eigen metingen. Anders verdelen we je
+      jaarverbruik over het jaar. Dat doen we met het dagritme van 194 huishoudens en het gemiddelde verbruik per maand van
+      het CBS. Dat dagritme is gemeten van juli tot en met oktober 2020. Winteravonden kunnen dus anders zijn.
+    </li>
+    <li><strong>Je panelen.</strong> We gebruiken de zon van 2023 in het midden van Nederland, en het vermogen en de richting van je panelen.</li>
+    <li>
+      <strong>De stroomprijzen.</strong> Voor een dynamisch contract gebruiken we de echte prijzen van drie jaren. De oudste
+      prijzen zijn per uur en niet per kwartier. Een batterij die met prijzen handelt, lijkt daardoor iets minder op te leveren.
+    </li>
+  </ul>
+
+  <h3 class={h3}>De vijf keuzes</h3>
+  <ul class="mt-2 list-disc pl-6">
+    <li><strong>Niets doen.</strong> Je houdt je contract. Hier vergelijken we de rest mee.</li>
+    <li>
+      <strong>Verbruik verschuiven.</strong> Wat 's avonds kan wachten, gaat van de avond ({hour(SHIFT_WINDOWS.fromMin)} tot {hour(SHIFT_WINDOWS.toMin)} uur)
+      naar het goedkoopste moment overdag ({hour(SHIFT_WINDOWS.dayStartMin)} tot {hour(SHIFT_WINDOWS.dayEndMin)} uur).
+    </li>
+    <li><strong>Dynamisch contract.</strong> Je betaalt de prijs van het moment, plus een opslag en belasting.</li>
+    <li>
+      <strong>Thuisbatterij.</strong> We proberen 5 en 10 kWh, met je eigen contract en met een dynamisch contract. De
+      prijs van de batterij verdelen we over de jaren dat hij meegaat.
+    </li>
+    <li><strong>Een jaar wachten.</strong> We schatten hoeveel goedkoper een batterij over een jaar is. Dat is een eenmalig bedrag.</li>
+  </ul>
+
+  <h3 class={h3}>Wanneer geven we een duidelijk advies?</h3>
+  <p class="mt-2">
+    Niemand weet precies wat stroom of een batterij straks kost. Daarom rekenen we alles 24 keer uit: met drie jaren
+    stroomprijzen, en steeds met lage en hoge terugleverkosten, een zuinige en minder zuinige batterij, en een goedkope en
+    dure batterij. De laagste en hoogste uitkomst zie je als "tussen … en …". Daarna rekenen we nog drie keer met waarden in
+    het midden. Daar komt "waarschijnlijk rond …" vandaan.
+  </p>
+  <p class="mt-2">
+    We geven alleen een duidelijk advies als dezelfde keuze in al die berekeningen wint, met minstens € {TIE_THRESHOLD.value} per jaar
+    verschil. Anders zeggen we eerlijk dat het verschil te klein is. Wint een batterij, maar kan wachten meer schelen? Dan
+    adviseren we om nog een jaar te wachten.
+  </p>
+
+  <h3 class={h3}>Wat rekenen we niet mee?</h3>
+  <ul class="mt-2 list-disc pl-6">
+    <li>De kosten van je netbeheerder. We laten daarom alleen zien wat je bespaart, niet wat je hele rekening wordt.</li>
+    <li>Prijzen van de toekomst. We kijken naar prijzen die er echt waren.</li>
+    <li>Welkomstbonussen, subsidies en rente.</li>
+  </ul>
+  <p class="mt-4 font-semibold">De uitkomst is een schatting. Het is geen financieel advies.</p>
+
+  <h3 class={h3}>Onze aannames</h3>
+  <p class="mt-2">Hier rekenen we mee, zolang je zelf niets anders invult.</p>
+  <div role="region" aria-label="Tabel: onze aannames" tabindex="0" class="mt-4 overflow-x-auto">
+    <table class="w-full min-w-md border-collapse">
+      <thead>
+        <tr><th scope="col" class={cell}>Aanname</th><th scope="col" class={cell}>Waarde</th><th scope="col" class={cell}>Waar komt dat vandaan?</th></tr>
+      </thead>
+      <tbody>
+        {
+          [...ITEMS, ...FIXED, ...OTHER].map((a) => (
+            <tr>
+              <th scope="row" class={`${cell} font-normal`}>{a.label}</th>
+              <td class={cell}>{a.now}</td>
+              <td class={cell}>
+                {a.source.sourceUrl.startsWith('/') ? (
+                  'Eigen keuze'
+                ) : (
+                  <>
+                    <a href={a.source.sourceUrl} rel="noopener">Bron</a>, gecontroleerd op {day(a.source.checkedOn)}
+                  </>
+                )}
+              </td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <h3 class={h3}>Wat hebben we veranderd?</h3>
+  <ul class="mt-2 list-disc pl-6">
+    {
+      changed.map((c) => (
+        <li>
+          {day(c.date)}, {c.label}: eerst {c.old}, nu {c.now}. {c.source.startsWith('https') && <a href={c.source} rel="noopener">Bron</a>}
+        </li>
+      ))
+    }
+  </ul>
+  <p class="mt-2"><a href={`${REPO}/blob/main/CHANGELOG-assumptions.md`}>Bekijk de hele lijst, met de waarden waarmee we begonnen</a>.</p>
+
+  <h3 class={h3}>Zie je een fout?</h3>
+  <p class="mt-2">
+    <a href={REPO}>Al onze code is openbaar</a>. Klopt er iets niet?{' '}
+    <a href={`${REPO}/blob/main/CONTRIBUTING.md`}>Lees hoe je een rekenfout meldt</a>.
+  </p>
+</Base>
