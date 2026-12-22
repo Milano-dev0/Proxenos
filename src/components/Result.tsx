@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Everything below the verdict: notes, the five option cards, price date, Volgende stap.
 // The verdict sentence itself sits in the calculator's live region, directly above this.
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import type { CalcResult } from '../app/calc';
 import { bestCard, CARD_TITLES, monthText, notesText, paybackText, rangeText } from '../app/format';
 import type { CardId } from '../engine';
@@ -13,7 +13,21 @@ const CHART_ALT = 'Grafiek: je gemiddelde verbruik en zonnestroom per uur. Dezel
 const ORDER: CardId[] = ['niets', 'verschuiven', 'dynamisch', 'batterij', 'wachten'];
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** Chart plus table; in forced-colours mode the canvas can't follow the system colours, so only the table, open. */
+/** Without this, a chart that can't load or draw makes React remove the whole calculator. */
+class ChartGuard extends Component<{ onFail: () => void; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch() {
+    this.props.onFail();
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+/** Chart plus table; in forced-colours mode the canvas can't follow the system colours, so only the table, open. Same when the chart fails. */
 function TypicalDay({ day }: { day: CalcResult['day'] }) {
   const [mode, setMode] = useState<'pending' | 'chart' | 'table'>('pending');
   useEffect(() => setMode(matchMedia('(forced-colors: active)').matches ? 'table' : 'chart'), []);
@@ -27,9 +41,11 @@ function TypicalDay({ day }: { day: CalcResult['day'] }) {
           {/* the space is kept free while uPlot loads, so nothing below jumps */}
           <div className="min-h-[17rem]">
             {mode === 'chart' && (
-              <Suspense fallback={null}>
-                <DayChart day={day} label={CHART_ALT} />
-              </Suspense>
+              <ChartGuard onFail={() => setMode('table')}>
+                <Suspense fallback={null}>
+                  <DayChart day={day} label={CHART_ALT} />
+                </Suspense>
+              </ChartGuard>
             )}
           </div>
           <figcaption className="text-muted">{CHART_ALT}</figcaption>
@@ -43,7 +59,7 @@ function TypicalDay({ day }: { day: CalcResult['day'] }) {
   );
 }
 
-export function Result({ result, children }: { result: CalcResult; children?: React.ReactNode }) {
+export function Result({ result, children }: { result: CalcResult; children?: ReactNode }) {
   const cards = ORDER.map((id) => result.cards.find((c) => c.id === id)!);
   return (
     <div className="mt-4">

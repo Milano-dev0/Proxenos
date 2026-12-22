@@ -107,3 +107,14 @@ test('an own value for an assumption is used and named', async ({ page }) => {
   await page.getByRole('button', { name: 'Opnieuw berekenen' }).click();
   await expect(page.getByText(/Met jouw eigen waarde voor: rendement van de batterij/)).toBeVisible({ timeout: 15_000 });
 });
+
+test('when the chart script does not load, the advice, the form and the figures stay', async ({ page }) => {
+  await page.route('**/DayChart*', (r) => r.abort());
+  await open(page);
+  await fillReference(page);
+  await page.getByRole('button', { name: 'Bereken' }).click();
+  await expect(page.getByRole('columnheader', { name: 'Zonnestroom (kW)' })).toBeVisible({ timeout: 15_000 });
+  await expectResult(page);
+  await expect(page.locator('form')).toHaveCount(1);
+  await expect(page.locator('figure')).toHaveCount(0);
+});
