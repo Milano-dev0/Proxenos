@@ -6,7 +6,7 @@ Concept – laten controleren. Ongeveer 10 minuten per apparaat. Begin met wat j
 
 Van belangrijk naar minder belangrijk:
 
-1. De oudste iPhone die je kunt vinden, met Safari (iOS 13 of hoger)
+1. De oudste iPhone die je kunt vinden, met Safari (iOS 13 of hoger). Heeft hij iOS 15.0 tot 15.3? Bereken dan een paar keer: onze testversie liep daar soms vast bij de grafiek
 2. Een goedkope Android-telefoon met Chrome
 3. Een Samsung-telefoon met Samsung Internet
 4. Een iPad met Safari

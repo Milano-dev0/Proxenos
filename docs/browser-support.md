@@ -16,6 +16,8 @@ Bij elke oude versie is gecontroleerd: de opmaak klopt, de rekentool start, er k
 
 **Let op:** dit zijn testversies op een Windows-pc, geen echte telefoons. Zo test je op een echt apparaat: [device-test.md](device-test.md).
 
+**Nog uitzoeken: Safari 15.0.** Deze testversie liep in ongeveer 1 op de 4 keer vast bij het tekenen van de grafiek. Zonder grafiek gebeurde het niet, en in 13.0, 14.1, 15.4 en 16.4 ook niet. We weten niet of een echte iPhone met iOS 15.0 dit ook doet.
+
 ## Goed om te weten
 
 - **Voor Safari 15** rekent de pagina zelf, in plaats van op de achtergrond. De pagina kan dan even stilstaan.

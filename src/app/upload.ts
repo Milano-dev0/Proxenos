@@ -17,7 +17,7 @@ export async function readText(text: string, name: string): Promise<Upload> {
 
 export async function readFile(file: File): Promise<Upload> {
   if (file.size > MAX_BYTES) return { state: 'error', name: file.name, problem: 'too-big' };
-  const text = await new Response(file).text(); // file.text() needs Safari 14
+  const text = await (file.text ? file.text() : new Response(file).text()); // Safari 13 has no file.text()
   if (text.startsWith('PK\u0003\u0004')) return { state: 'error', name: file.name, problem: 'excel' }; // .xlsx is a ZIP file
   return readText(text, file.name);
 }
