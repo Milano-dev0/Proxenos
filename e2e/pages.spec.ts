@@ -23,6 +23,15 @@ for (const path of ['/', '/bereken']) {
     expect(await seriousViolations(page)).toEqual([]);
   });
 
+  test(`${path}: the footer credits every data source and has no broken version link`, async ({ page }) => {
+    await page.goto(path);
+    for (const name of ['Energy-Charts.info', 'PVGIS', '4TU.ResearchData', 'CBS']) {
+      await expect(page.getByRole('contentinfo').getByRole('link', { name })).toBeVisible();
+    }
+    await expect(page.getByRole('contentinfo').getByRole('link', { name: 'CC BY 4.0' })).toBeVisible();
+    await expect(page.locator('a[href*="undefined"]')).toHaveCount(0);
+  });
+
   test(`${path}: fits a 320 px wide screen and shows the business banner`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto(path);

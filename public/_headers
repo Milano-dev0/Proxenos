@@ -1,0 +1,3 @@
+# The test address stays out of search engines; proxenos.xyz is not affected.
+https://:worker.:subdomain.workers.dev/*
+  X-Robots-Tag: noindex
