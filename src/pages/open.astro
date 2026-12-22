@@ -73,15 +73,15 @@ const cell = 'border-b border-current py-2 pr-4 text-left align-top';
         <tr>
           <th scope="row" class={cell}>Je klikt op Bereken</th>
           <td class={cell}>
-            Een vraag om de bestanden met stroomprijzen, zon en gemiddeld verbruik. Die bestanden zijn voor iedereen gelijk.
+            Een vraag om de bestanden met stroomprijzen, zon en gemiddeld verbruik, en om de scripts die rekenen. Die bestanden zijn voor iedereen gelijk.
             Ze gaan van ons naar jou.
           </td>
           <td class={cell}>Cloudflare</td>
         </tr>
         <tr>
           <th scope="row" class={cell}>Je vult getallen in of kiest een bestand</th>
-          <td class={cell}><strong>Niets.</strong> Je browser rekent alles zelf uit.</td>
-          <td class={cell}>Niemand</td>
+          <td class={cell}><strong>Niets van je getallen of je bestand.</strong> Je browser leest en rekent zelf. Soms haalt hij daarvoor nog een script bij ons op.</td>
+          <td class={cell}>Niemand krijgt je gegevens</td>
         </tr>
         <tr>
           <th scope="row" class={cell}>Je klikt op een link naar een andere site</th>
@@ -191,8 +191,9 @@ const cell = 'border-b border-current py-2 pr-4 text-left align-top';
   </p>
   <ul class="mt-2 list-disc pl-6">
     <li>
-      <strong>Je verbruik.</strong> Kies je een bestand per kwartier, dan gebruiken we je eigen metingen. Anders verdelen we je
-      jaarverbruik over het jaar. Dat doen we met het dagritme van 194 huishoudens en het gemiddelde verbruik per maand van
+      <strong>Je verbruik.</strong> Kies je een bestand per kwartier of per uur, dan gebruiken we je eigen metingen. Staat er één
+      stand per dag in? Dan gebruiken we je verbruik per dag, en schatten we de verdeling over de dag. Vul je je
+      jaarafrekening in, dan verdelen we je verbruik over het hele jaar. Voor die schattingen gebruiken we het dagritme van 194 huishoudens en het gemiddelde verbruik per maand van
       het CBS. Dat dagritme is gemeten van juli tot en met oktober 2020. Winteravonden kunnen dus anders zijn.
     </li>
     <li><strong>Je panelen.</strong> We gebruiken de zon van 2023 in het midden van Nederland, en het vermogen en de richting van je panelen.</li>
@@ -233,7 +234,7 @@ const cell = 'border-b border-current py-2 pr-4 text-left align-top';
   <h3 class={h3}>Wat rekenen we niet mee?</h3>
   <ul class="mt-2 list-disc pl-6">
     <li>De kosten van je netbeheerder. We laten daarom alleen zien wat je bespaart, niet wat je hele rekening wordt.</li>
-    <li>Prijzen van de toekomst. We kijken naar prijzen die er echt waren.</li>
+    <li>Stroomprijzen van de toekomst. We kijken naar prijzen die er echt waren.</li>
     <li>Welkomstbonussen, subsidies en rente.</li>
   </ul>
   <p class="mt-4 font-semibold">De uitkomst is een schatting. Het is geen financieel advies.</p>

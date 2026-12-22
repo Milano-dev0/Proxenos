@@ -2,7 +2,7 @@
 
 Elke aanname waarmee Proxenos rekent, met de datum, de oude waarde, de nieuwe waarde en de bron. De nieuwste staat
 bovenaan. Een streepje bij "Oud" betekent: met deze waarde zijn we begonnen. De pagina "Hoe wij werken" laat de
-wijzigingen uit deze tabel zien. Een test controleert dat elke waarde in `src/config/tariffs-2027.ts` hier staat.
+wijzigingen uit deze tabel zien. Een test controleert dat elke waarde met een bron in `src/config/tariffs-2027.ts` hier staat, behalve de lijst met feestdagen.
 
 | Datum | Aanname | Oud | Nieuw | Bron |
 |---|---|---|---|---|
