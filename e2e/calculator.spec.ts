@@ -107,3 +107,31 @@ test('an own value for an assumption is used and named', async ({ page }) => {
   await page.getByRole('button', { name: 'Opnieuw berekenen' }).click();
   await expect(page.getByText(/Met jouw eigen waarde voor: rendement van de batterij/)).toBeVisible({ timeout: 15_000 });
 });
+
+test('when the chart script does not load, the advice, the form and the figures stay', async ({ page }) => {
+  await page.route('**/DayChart*', (r) => r.abort());
+  await open(page);
+  await fillReference(page);
+  await page.getByRole('button', { name: 'Bereken' }).click();
+  await expect(page.getByRole('columnheader', { name: 'Zonnestroom (kW)' })).toBeVisible({ timeout: 15_000 });
+  await expectResult(page);
+  await expect(page.locator('form')).toHaveCount(1);
+  await expect(page.locator('figure')).toHaveCount(0);
+});
+
+const HINT = 'Doet de rekentool niets?';
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test(`when the scripts do not load, the page says what to do (motion: ${reducedMotion})`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.route('**/_astro/*.js', (r) => r.abort());
+    await page.goto('/bereken');
+    await expect(page.getByText(HINT)).toBeHidden(); // a slow phone gets time to load first
+    await expect(page.getByText(HINT)).toBeVisible({ timeout: 12_000 });
+  });
+}
+
+test('once the calculator works, the page does not say that it may not', async ({ page }) => {
+  await open(page);
+  await expect(page.getByText(HINT)).toHaveCount(0);
+});

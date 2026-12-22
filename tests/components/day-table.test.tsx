@@ -9,7 +9,7 @@ describe('DayTable', () => {
     load: Array.from({ length: 96 }, (_, q) => q / 10),
     pv: Array.from({ length: 96 }, (_, q) => (q >= 48 && q < 52 ? 2 : 0)),
   };
-  const html = renderToStaticMarkup(<DayTable day={day} />);
+  const html = renderToStaticMarkup(<DayTable day={day} />).replace(/ class="[^"]*"/g, '');
 
   it('has 24 rows of hourly means with Dutch decimals', () => {
     expect(html.match(/<tr>/g)).toHaveLength(25); // header + 24 hours

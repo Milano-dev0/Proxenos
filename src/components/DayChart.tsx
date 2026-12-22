@@ -33,10 +33,10 @@ export default function DayChart({ day, label }: { day: { load: number[]; pv: nu
       [HOURS, day.load, day.pv],
       el,
     );
-    const resize = new ResizeObserver(() => plot.setSize({ width: el.clientWidth, height: 240 })); // a turned phone, or larger text
-    resize.observe(el);
+    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => plot.setSize({ width: el.clientWidth, height: 240 })); // a turned phone, or larger text
+    resize?.observe(el);
     return () => {
-      resize.disconnect();
+      resize?.disconnect();
       plot.destroy();
     };
   }, [day]);

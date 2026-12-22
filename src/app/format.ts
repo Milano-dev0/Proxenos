@@ -2,7 +2,7 @@
 // The result in words. All texts are concept (B1) — laten controleren.
 import type { CardId, CardResult, Edits, RunOutput } from '../engine';
 
-const money = new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+const money = new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0, maximumFractionDigits: 0 });
 const round5 = (n: number) => Math.round(n / 5) * 5 || 0; // `|| 0` turns -0 into 0
 
 /** An amount rounded to €5, without sign: the words around it say whether it is a saving or a cost. */

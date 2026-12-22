@@ -17,7 +17,7 @@ export async function readText(text: string, name: string): Promise<Upload> {
 
 export async function readFile(file: File): Promise<Upload> {
   if (file.size > MAX_BYTES) return { state: 'error', name: file.name, problem: 'too-big' };
-  const text = await file.text();
+  const text = await (file.text ? file.text() : new Response(file).text()); // Safari 13 has no file.text()
   if (text.startsWith('PK\u0003\u0004')) return { state: 'error', name: file.name, problem: 'excel' }; // .xlsx is a ZIP file
   return readText(text, file.name);
 }
@@ -44,7 +44,7 @@ export const PROBLEM_TEXT: Record<Problem, string> = {
   implausible: 'De getallen kloppen niet met een huishouden. Controleer of je de goede kolommen hebt gekozen.',
 };
 
-const kwh = new Intl.NumberFormat('nl-NL', { maximumFractionDigits: 0 });
+const kwh = new Intl.NumberFormat('nl-NL', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 const date = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 

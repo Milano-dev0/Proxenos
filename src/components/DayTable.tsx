@@ -10,11 +10,11 @@ export function DayTable({ day }: { day: { load: number[]; pv: number[] } }) {
     <div role="region" aria-label="Tabel: een gemiddelde dag per uur" tabIndex={0} className="mt-2 overflow-x-auto">
       <table>
         <thead>
-          <tr><th scope="col">Uur</th><th scope="col">Verbruik (kW)</th><th scope="col">Zonnestroom (kW)</th></tr>
+          <tr><th scope="col" className="pr-4 text-left">Uur</th><th scope="col" className="pr-4 text-left">Verbruik (kW)</th><th scope="col" className="text-left">Zonnestroom (kW)</th></tr>
         </thead>
         <tbody>
           {load.map((l, h) => (
-            <tr key={h}><th scope="row">{`${String(h).padStart(2, '0')}:00`}</th><td>{kw.format(l)}</td><td>{kw.format(pv[h])}</td></tr>
+            <tr key={h}><th scope="row" className="pr-4 text-left">{`${String(h).padStart(2, '0')}:00`}</th><td>{kw.format(l)}</td><td>{kw.format(pv[h])}</td></tr>
           ))}
         </tbody>
       </table>

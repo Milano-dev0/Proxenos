@@ -11,8 +11,8 @@ type Patch = (p: Partial<FormState>) => void;
 
 function Check({ id, label, checked, onChange }: { id: string; label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <div className="mt-3 flex min-h-11 items-center gap-3">
-      <input id={id} type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="h-6 w-6 shrink-0" />
+    <div className="mt-3 flex min-h-11 items-center">
+      <input id={id} type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mr-3 h-6 w-6 shrink-0" />
       <label htmlFor={id} className="py-2.5">{label}</label>
     </div>
   );
@@ -42,6 +42,7 @@ export function QuickForm({ form: f, errors: e, onChange: set, upload, onUpload,
     <form
       method="dialog" // a click before hydration must not GET the household's numbers onto the server
       noValidate
+      className="print:order-1"
       onSubmit={(ev) => {
         ev.preventDefault();
         onSubmit();
@@ -50,8 +51,8 @@ export function QuickForm({ form: f, errors: e, onChange: set, upload, onUpload,
       <fieldset className="min-w-0 mt-6">
         <legend className="text-xl font-bold">Hoe wil je je stroomverbruik invullen?</legend>
         {SOURCES.map(([value, label]) => (
-          <div key={value} className="mt-3 flex min-h-11 items-center gap-3">
-            <input id={`source-${value}`} type="radio" name="source" checked={f.source === value} onChange={() => set({ source: value })} className="h-6 w-6 shrink-0" />
+          <div key={value} className="mt-3 flex min-h-11 items-center">
+            <input id={`source-${value}`} type="radio" name="source" checked={f.source === value} onChange={() => set({ source: value })} className="mr-3 h-6 w-6 shrink-0" />
             <label htmlFor={`source-${value}`} className="py-2.5">{label}</label>
           </div>
         ))}

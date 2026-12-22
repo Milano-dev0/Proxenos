@@ -30,6 +30,6 @@ describe('Field', () => {
   it('a screen reader also hears the unit', () => {
     const out = renderToStaticMarkup(<Field id="x" label="Teruggeleverd" hint="Bijvoorbeeld 3000." suffix="kWh" error="Vul een getal in." value="" onChange={() => {}} />);
     expect(out).toContain('aria-describedby="x-hint x-unit x-error"');
-    expect(out).toContain('<span id="x-unit">kWh</span>');
+    expect(out).toMatch(/<span id="x-unit"[^>]*>kWh<\/span>/);
   });
 });

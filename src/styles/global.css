@@ -1,5 +1,9 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
-@import "tailwindcss";
+/* Without layer(): Safari before 15.4 skips every rule inside @layer. inline: values instead of var(), so the build can
+   write padding-inline as padding-left and -right for Safari before 14.1. */
+@import "tailwindcss/theme.css" theme(inline);
+@import "tailwindcss/preflight.css";
+@import "tailwindcss/utilities.css";
 
 /*
  * Colours: every text/background pair is at least 7:1 (WCAG AAA body text), checked 2026-12-08.
@@ -30,7 +34,8 @@
   color-scheme: light dark;
 }
 
-@media (prefers-color-scheme: dark) {
+/* screen only: on paper, dark mode would be light text on white */
+@media screen and (prefers-color-scheme: dark) {
   :root {
     --ink: #ececec;
     --muted: #c8c8c8;
@@ -41,6 +46,14 @@
     --banner: #3a3000;
     --error: #ffb3b3;
   }
+}
+
+/* Tailwind sets this default in a layer that older browsers skip; without it borders disappear */
+*,
+::before,
+::after,
+::backdrop {
+  --tw-border-style: solid;
 }
 
 html {
@@ -75,6 +88,27 @@ a {
   top: 0.5rem;
 }
 
+/* High contrast removes the fill, and with it everything that makes this look like a button. */
+@media (forced-colors: active) {
+  .bg-accent {
+    border: 2px solid;
+  }
+}
+
+/* "Doet de rekentool niets?" on /bereken: takes no room until 8 seconds have passed. React removes it when it starts. */
+.start-hint {
+  max-height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  animation: start-hint 0s 8s forwards !important; /* not motion, so reduced motion keeps it */
+}
+@keyframes start-hint {
+  to {
+    max-height: none;
+    visibility: visible;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -82,5 +116,38 @@ a {
     transition: none !important;
     animation: none !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Paper: only what you want to keep. Result.tsx opens the folded parts. */
+@media print {
+  :root {
+    color-scheme: light;
+    font-size: 75%; /* 12 px on paper is easy to read, and saves pages */
+  }
+  nav,
+  button,
+  figure, /* a canvas keeps its screen colours; the table has the same figures */
+  .skip-link,
+  form details,
+  form [id$='-hint'] {
+    display: none;
+  }
+  /* an assumption without an own value: our value is already in the text */
+  details div:has(> input[value='']) {
+    display: none;
+  }
+  [role='region'] {
+    overflow: visible; /* a table that scrolls on screen would be cut off */
+  }
+  li,
+  tr,
+  details > div,
+  fieldset > div {
+    break-inside: avoid;
+  }
+  h2,
+  h3 {
+    break-after: avoid;
   }
 }

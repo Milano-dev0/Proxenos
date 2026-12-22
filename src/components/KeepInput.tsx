@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormState } from '../app/form';
 import { forget, load, save, shareLink } from '../app/keep';
 
-const BUTTON = 'mt-3 min-h-11 rounded border-2 border-current px-5 py-3 font-semibold';
+const BUTTON = 'mt-3 mr-3 min-h-11 rounded border-2 border-current px-5 py-3 font-semibold';
 
 export function KeepInput({ form }: { form: FormState }) {
   const [saved, setSaved] = useState(false);
@@ -27,7 +27,7 @@ export function KeepInput({ form }: { form: FormState }) {
 
   return (
     // No aria-labelledby: with it, axe crashes Playwright's Firefox 159 as soon as a field has had focus.
-    <section className="mt-10">
+    <section className="mt-10 print:hidden">
       <h2 className="text-xl font-bold">
         Je invoer bewaren of delen
       </h2>
@@ -36,7 +36,7 @@ export function KeepInput({ form }: { form: FormState }) {
         je daarna iets? Bewaar je invoer dan opnieuw.
         {form.source === 'bestand' && ' Het bestand van je slimme meter bewaren we niet.'}
       </p>
-      <div className="flex flex-wrap gap-x-3">
+      <div className="-mr-3 flex flex-wrap">
         <button
           type="button"
           className={BUTTON}
