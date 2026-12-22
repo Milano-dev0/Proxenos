@@ -3,6 +3,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { CBS_MONTHLY_KWH, checkProfile } from '../scripts/lib/load-profile';
 
 const tracked = (path: string) =>
   execFileSync('git', ['ls-files', path], { encoding: 'utf8' }).split('\n').filter(Boolean);
@@ -25,7 +26,13 @@ describe('published data', () => {
     for (const f of dataFiles) expect(review, f).toContain(header(f).source as string);
   });
 
-  it('load-profile.json is never tracked (no licence yet)', () => {
-    expect(tracked('public/data/load-profile.json')).toEqual([]);
+  it('every data file the calculator loads is in the repository', () => {
+    const names = ['load-profile', 'prices-p0', 'prices-p1', 'prices-p2', 'solar'];
+    expect(dataFiles.sort()).toEqual(names.map((n) => `public/data/${n}.json`));
+  });
+
+  it('the load profile passes the check of its build script', () => {
+    const { fractionsE9 } = JSON.parse(readFileSync('public/data/load-profile.json', 'utf8')) as { fractionsE9: number[] };
+    expect(checkProfile(fractionsE9, CBS_MONTHLY_KWH)).toEqual([]);
   });
 });

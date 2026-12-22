@@ -34,6 +34,5 @@ blob-report/
 .DS_Store
 Thumbs.db
 
-# Data without a redistribution licence (built by npm run data:profile) and its download cache
-public/data/load-profile.json
+# Download cache of npm run data:profile: the homes' own meter data is never published
 .cache/

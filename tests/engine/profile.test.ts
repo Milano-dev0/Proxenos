@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { PLAUSIBILITY } from '../../src/config/tariffs-2027';
 import { battery, gridFlows, selfConsumption } from '../../src/engine/battery';
@@ -109,7 +109,7 @@ describe('measuredProfiles', () => {
 
 const profileFile = 'public/data/load-profile.json';
 const solarFile = 'public/data/solar.json';
-describe.skipIf(!existsSync(profileFile) || !existsSync(solarFile))('plausibility against Milieu Centraal (real data)', () => {
+describe('plausibility against Milieu Centraal (real data)', () => {
   const read = (f: string) => JSON.parse(readFileSync(f, 'utf8'));
   const data = () => {
     const lp = read(profileFile) as { fractionsE9: number[] };

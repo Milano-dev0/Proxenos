@@ -95,11 +95,18 @@ export function bestCard({ cards, verdict }: Pick<RunOutput, 'cards' | 'verdict'
 
 export function notesText({ pvScaled, measured, usedEdits }: Pick<RunOutput, 'pvScaled' | 'measured' | 'usedEdits'>): string[] {
   const notes: string[] = [];
+  if (!measured) {
+    notes.push(
+      'We rekenen met het dagritme van 194 huishoudens (juli tot en met oktober 2020) en het gemiddelde verbruik per maand ' +
+        'van het CBS (2023). Jouw ritme kan anders zijn.',
+    );
+  }
   if (measured === 'quarter') notes.push('Berekend met de gegevens uit je eigen bestand.');
   if (measured === 'day') {
     notes.push(
       'Berekend met je eigen bestand. Daarin staat één stand per dag. ' +
-        'De uitkomst is daardoor minder nauwkeurig dan met een bestand per kwartier.',
+        'De uitkomst is daardoor minder nauwkeurig dan met een bestand per kwartier. ' +
+        'Hoe je verbruik over de dag is verdeeld, schatten we met het dagritme van 194 huishoudens (juli tot en met oktober 2020).',
     );
   }
   if (pvScaled) {

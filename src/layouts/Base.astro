@@ -9,6 +9,7 @@ interface Props {
 }
 const { title, description } = Astro.props;
 const missing = missingBusinessDetails().length > 0;
+const commit = process.env.WORKERS_CI_COMMIT_SHA; // set by Cloudflare's build only
 const show = (v: string) => (isPlaceholder(v) ? '(nog in te vullen)' : v);
 ---
 
@@ -53,7 +54,33 @@ const show = (v: string) => (isPlaceholder(v) ? '(nog in te vullen)' : v);
         </dl>
         <p class="mt-4">
           De broncode is openbaar: <a href="https://github.com/Milano-dev0/Proxenos">Proxenos op GitHub</a>.
+          {
+            commit && (
+              <>
+                Deze versie: <a href={`https://github.com/Milano-dev0/Proxenos/commit/${commit}`}>{commit.slice(0, 7)}</a>.
+              </>
+            )
+          }
         </p>
+        <h2 class="mt-4 text-base font-semibold">Bronnen</h2>
+        <ul>
+          <li>
+            Stroomprijzen: <a href="https://www.energy-charts.info/">Energy-Charts.info</a>, Bundesnetzagentur | SMARD.de
+            (<a href="https://creativecommons.org/licenses/by/4.0/deed.nl">CC BY 4.0</a>), omgerekend naar kwartieren.
+          </li>
+          <li>
+            Zonnestroom: <a href="https://re.jrc.ec.europa.eu/pvg_tools/en/">PVGIS</a>, © Europese Unie, Joint Research
+            Centre.
+          </li>
+          <li>
+            Verbruik: R.M.W. van Rossum, TU Delft / <a
+              href="https://data.4tu.nl/datasets/ae26f394-bdd7-4610-b229-a6cae0013456">4TU.ResearchData</a
+            > (CC0) en <a
+              href="https://www.cbs.nl/nl-nl/longread/discussion-papers/2025/verbeterd-inzicht-in-energieverbruik-van-woningen-met-slimme-metergegevens"
+              >CBS</a
+            > (CC BY 4.0), door ons bewerkt.
+          </li>
+        </ul>
       </div>
     </footer>
   </body>

@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Fetch three rolling 12-month day-ahead price periods (NL) from energy-charts.info into public/data/.
 // Run: npm run data:prices
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { checkPrices, fillGaps, localMidnightUtc, periodsFor, resolutionOf, toPriceFile, toQuarters } from './lib/prices';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { checkPrices, fillGaps, localMidnightUtc, periodsFor, resolutionOf, toPriceFile, toQuarters, type PriceFile } from './lib/prices';
 
 const API = 'https://api.energy-charts.info/price';
 const today = new Date();
 const fetchedOn = today.toISOString().slice(0, 10);
 const dayBefore = (iso: string) => new Date(Date.parse(iso) - 86_400_000).toISOString().slice(0, 10);
 
-mkdirSync('public/data', { recursive: true });
+const pathOf = (n: number) => `public/data/prices-p${n}.json`;
+const previous = (n: number) => (existsSync(pathOf(n)) ? (JSON.parse(readFileSync(pathOf(n), 'utf8')) as PriceFile) : undefined);
+const files: PriceFile[] = [];
 const periods = periodsFor(today);
 for (const [n, p] of periods.entries()) {
   if (n > 0) await new Promise((r) => setTimeout(r, 31_000)); // the public API allows few calls per minute
@@ -26,11 +28,13 @@ for (const [n, p] of periods.entries()) {
   const { points, filledDays } = fillGaps(toQuarters(secs, keep.map(([, v]) => v)));
   const file = toPriceFile(points, { ...p, fetchedOn, resolution, filledDays });
 
-  const problems = checkPrices(file);
+  const problems = checkPrices(file, previous(n));
   if (problems.length) {
     console.error(`prices-p${n}: ${problems.join('; ')}`);
     process.exit(1);
   }
-  writeFileSync(`public/data/prices-p${n}.json`, JSON.stringify(file));
+  files.push(file);
   console.log(`prices-p${n}: ${p.from}..${p.to} ${resolution}, filled: ${filledDays.join(', ') || 'none'}`);
 }
+// only now, so a failed period never leaves files from different months side by side
+files.forEach((file, n) => writeFileSync(pathOf(n), JSON.stringify(file)));

@@ -4,7 +4,7 @@
 // Run: npm run data:solar
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { toLocalGrid } from '../src/engine/time';
-import { parsePvgisTime, toLocalYear } from './lib/solar';
+import { checkSolar, parsePvgisTime, toLocalYear } from './lib/solar';
 
 const LAT = 52.1; // central Netherlands (De Bilt)
 const LON = 5.2;
@@ -39,6 +39,13 @@ const ewEast = await profile(15, -90);
 const ewWest = await profile(15, 90);
 const eastWest = ewEast.map((v, i) => (v + ewWest[i]) / 2);
 const ints = (s: Float64Array) => Array.from(s, (v) => Math.round(v));
+const whPerKwp = { south: ints(south), eastWest: ints(eastWest), east: ints(east), west: ints(west) };
+
+const problems = checkSolar(whPerKwp);
+if (problems.length) {
+  console.error(`solar: ${problems.join('; ')}`);
+  process.exit(1);
+}
 
 mkdirSync('public/data', { recursive: true });
 writeFileSync(
@@ -52,7 +59,7 @@ writeFileSync(
     lat: LAT,
     lon: LON,
     lossPct: LOSS,
-    whPerKwp: { south: ints(south), eastWest: ints(eastWest), east: ints(east), west: ints(west) },
+    whPerKwp,
   }),
 );
 for (const [k, v] of Object.entries({ south, eastWest, east, west })) {
