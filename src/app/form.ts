@@ -4,10 +4,12 @@
 import { DYNAMIC_DEFAULT, FIXED_DEFAULT, FLEX_DEFAULT, GRID_OPERATORS } from '../config/tariffs-2027';
 import type { Edits, Orientation, RunInput } from '../engine';
 import { HOLIDAY_DAYS } from '../engine/holidays';
+import type { Usage } from './upload';
 
 export type EditKey = keyof Edits;
 
 export interface FormState {
+  source: 'jaarafrekening' | 'bestand';
   importNormal: string;
   importDal: string;
   exportKwh: string;
@@ -35,7 +37,7 @@ export interface FormState {
   edits: Partial<Record<EditKey, string>>;
 }
 
-export type FieldErrors = Partial<Record<Exclude<keyof FormState, 'edits'> | `edits.${EditKey}`, string>>;
+export type FieldErrors = Partial<Record<Exclude<keyof FormState, 'edits'> | `edits.${EditKey}` | 'csvFile', string>>;
 
 /** Dutch decimal text: '0,27' and '0.27' as decimals; a point before groups of three digits is a thousands separator. */
 export function parseDecimal(s: string): number | null {
@@ -54,6 +56,7 @@ const dutch = (v: number) => String(v).replace('.', ',');
 
 export function defaultForm(): FormState {
   return {
+    source: 'jaarafrekening',
     importNormal: '',
     importDal: '',
     exportKwh: '',
@@ -96,7 +99,8 @@ const EDIT_RULES: Record<EditKey, { min: number; max: number; factor: number; hi
   dynamicFixed: { min: 0, max: 2000, factor: 1, hint: 'een bedrag in euro per jaar, bijvoorbeeld 72' },
 };
 
-export function validate(f: FormState): { ok: true; input: RunInput } | { ok: false; errors: FieldErrors } {
+/** `usage`: the meter file that was read, if any. It only counts when the form says to use a file. */
+export function validate(f: FormState, usage?: Usage | null): { ok: true; input: RunInput } | { ok: false; errors: FieldErrors } {
   const errors: FieldErrors = {};
 
   /** A number in [min, max], or an error. `ask` is the "Vul … in" sentence for an empty field. */
@@ -128,12 +132,14 @@ export function validate(f: FormState): { ok: true; input: RunInput } | { ok: fa
   };
 
   const een = f.dalMode === 'een';
-  const importNormalKwh = num('importNormal', f.importNormal, 0, 100_000,
+  const file = f.source === 'bestand';
+  if (file && !usage) errors.csvFile = 'Kies eerst het bestand van je slimme meter, of vul je jaarafrekening in.';
+  const importNormalKwh = file ? (usage?.importKwh ?? NaN) : num('importNormal', f.importNormal, 0, 100_000,
     'Vul je stroomverbruik in, zoals op je jaarafrekening. Bijvoorbeeld 2500.');
   // with one rate the field is hidden, so a value typed before must not count
-  const importDalKwh = een ? 0 : num('importDal', f.importDal, 0, 100_000,
+  const importDalKwh = een || file ? 0 : num('importDal', f.importDal, 0, 100_000,
     'Vul je verbruik in het daltarief in, zoals op je jaarafrekening. Bijvoorbeeld 1500.');
-  const exportKwh = num('exportKwh', f.exportKwh, 0, 100_000,
+  const exportKwh = file ? (usage?.exportKwh ?? NaN) : num('exportKwh', f.exportKwh, 0, 100_000,
     'Vul in hoeveel stroom je teruglevert, zoals op je jaarafrekening. Bijvoorbeeld 3000.');
 
   let kWp: number;
@@ -212,6 +218,7 @@ export function validate(f: FormState): { ok: true; input: RunInput } | { ok: fa
     ok: true,
     input: {
       quick: { importNormalKwh, importDalKwh, exportKwh, kWp, orientation: f.orientation },
+      ...(file && usage ? { measured: usage.measured } : {}),
       contract,
       dal,
       flex,

@@ -19,6 +19,7 @@ const problem = (text: string) => {
   return r.ok ? null : r.problem;
 };
 const year = { from: '2025-12-01', days: 365, stepMin: 15 } as const satisfies MakeOptions;
+const yearCsv = makeCsv(year);
 const max = (s: Series) => s.reduce((a, b) => Math.max(a, b), -Infinity);
 const min = (s: Series) => s.reduce((a, b) => Math.min(a, b), Infinity);
 const day = (s: Series, m: number, d: number) => s.subarray(slotIndex(m, d, 0), slotIndex(m, d, 0) + 96).reduce((a, b) => a + b, 0);
@@ -49,7 +50,7 @@ describe('amsterdamOffsetMin', () => {
 
 describe('meter readings', () => {
   it('per 15 minutes: usage is the difference with the next reading', () => {
-    const u = usage(makeCsv(year));
+    const u = usage(yearCsv);
     expect(u.measured.resolution).toBe('quarter');
     expect(u.measured.firstLocalDate).toBe('2025-12-01');
     expect([u.from, u.to]).toEqual(['2025-12-01', '2026-11-30']);
@@ -70,7 +71,7 @@ describe('meter readings', () => {
   });
 
   it.each(['repeated', 'written once'])('the autumn hour %s', (how) => {
-    let csv = makeCsv(year);
+    let csv = yearCsv;
     if (how === 'written once') {
       const seen = new Set<string>();
       csv = filter(csv, (l) => !seen.has(l.slice(0, 16)) && !!seen.add(l.slice(0, 16)));
@@ -99,13 +100,13 @@ describe('meter readings', () => {
   });
 
   it('keeps the energy of days the meter was offline', () => {
-    const u = usage(filter(makeCsv(year), (l) => l < '2026-05-10' || l >= '2026-05-13'));
+    const u = usage(filter(yearCsv, (l) => l < '2026-05-10' || l >= '2026-05-13'));
     expect(u.gapDays).toBe(3);
     expect(u.importKwh).toBeCloseTo(3504, 0);
   });
 
   it('a replaced meter gives no negative usage and no spike', () => {
-    const csv = makeCsv(year).split('\n').map((l) => {
+    const csv = yearCsv.split('\n').map((l) => {
       if (l < '2026-05-10' || !/^2/.test(l)) return l;
       const [time, a, b, c, d] = l.split(',');
       return [time, +a - 8352, (+b - 4651).toFixed(3), +c - 3095, (+d - 7453).toFixed(3)].join(',');
@@ -122,7 +123,7 @@ describe('meter readings', () => {
   });
 
   it('ignores a column that is empty in every row, like a tariff the meter does not have', () => {
-    const csv = makeCsv(year).split('\n').map((l, i) => {
+    const csv = yearCsv.split('\n').map((l, i) => {
       const [time, , b, , d] = l.split(',');
       return i && l ? `${time},,${b},,${d}` : l;
     });
@@ -130,8 +131,8 @@ describe('meter readings', () => {
   });
 
   it('newest row first gives the same result', () => {
-    const [header, ...rows] = makeCsv(year).trim().split('\n');
-    const a = usage(makeCsv(year)).measured;
+    const [header, ...rows] = yearCsv.trim().split('\n');
+    const a = usage(yearCsv).measured;
     const b = usage([header, ...rows.reverse()].join('\n')).measured;
     expect(largestDifference(a.imp, b.imp)).toBeLessThan(0.002);
   });
@@ -180,9 +181,9 @@ describe('refuses', () => {
 
   it('less than a year', () => expect(problem(makeCsv({ ...year, days: 200 }))).toBe('too-short'));
   it('a year with 40 days missing', () =>
-    expect(problem(filter(makeCsv(year), (l) => l < '2026-05-01' || l >= '2026-06-10'))).toBe('gaps'));
+    expect(problem(filter(yearCsv, (l) => l < '2026-05-01' || l >= '2026-06-10'))).toBe('gaps'));
   it('accepts a year with 20 days missing', () =>
-    expect(problem(filter(makeCsv(year), (l) => l < '2026-05-01' || l >= '2026-05-21'))).toBeNull());
+    expect(problem(filter(yearCsv, (l) => l < '2026-05-01' || l >= '2026-05-21'))).toBeNull());
   it('one reading per month', () => {
     const rows = Array.from({ length: 13 }, (_, i) => `2025-${String((i % 12) + 1).padStart(2, '0')}-01,${100 + i * 200},${i}`.replace('2025', i > 11 ? '2026' : '2025'));
     expect(problem(['time,Import kWh,Export kWh', ...rows].join('\n'))).toBe('too-coarse');

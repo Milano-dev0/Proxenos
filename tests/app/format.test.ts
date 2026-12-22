@@ -149,12 +149,19 @@ describe('bestCard', () => {
 
 describe('notes and dates', () => {
   it('explains scaled-up panels', () => {
-    expect(notesText({ pvScaled: true, usedEdits: [] }).join(' ')).toContain('meer zonnepanelen');
+    expect(notesText({ pvScaled: true, measured: null, usedEdits: [] }).join(' ')).toContain('meer zonnepanelen');
   });
 
   it('lists the user’s own values', () => {
-    expect(notesText({ pvScaled: false, usedEdits: ['feedInCost', 'roundTrip'] })).toEqual([
+    expect(notesText({ pvScaled: false, measured: null, usedEdits: ['feedInCost', 'roundTrip'] })).toEqual([
       'Met jouw eigen waarde voor: terugleverkosten en rendement van de batterij.',
+    ]);
+  });
+
+  it('says when a meter file was used, and that one reading per day is less accurate', () => {
+    expect(notesText({ pvScaled: false, measured: 'quarter', usedEdits: [] })).toEqual(['Berekend met de gegevens uit je eigen bestand.']);
+    expect(notesText({ pvScaled: false, measured: 'day', usedEdits: [] })).toEqual([
+      'Berekend met je eigen bestand. Daarin staat één stand per dag. De uitkomst is daardoor minder nauwkeurig dan met een bestand per kwartier.',
     ]);
   });
 

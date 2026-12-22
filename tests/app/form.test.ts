@@ -22,6 +22,28 @@ const inputOf = (f: FormState) => {
   return r.input;
 };
 
+describe('with a meter file', () => {
+  const measured = { resolution: 'quarter' as const, imp: new Float64Array(1), exp: new Float64Array(1), firstLocalDate: '2025-12-01' };
+  const usage = { measured, importKwh: 3504, exportKwh: 1752, from: '2025-12-01', to: '2026-11-30', gapDays: 0 };
+  const file: FormState = { ...defaultForm(), source: 'bestand', kWp: '4' };
+
+  it('asks for the file when there is none', () => {
+    expect(errorsOf(file)).toEqual({ csvFile: 'Kies eerst het bestand van je slimme meter, of vul je jaarafrekening in.' });
+  });
+
+  it('uses the file, and does not ask for the yearly figures', () => {
+    const r = validate(file, usage);
+    expect(r.ok && r.input.measured).toBe(measured);
+    expect(r.ok && r.input.quick).toEqual({ importNormalKwh: 3504, importDalKwh: 0, exportKwh: 1752, kWp: 4, orientation: 'south' });
+  });
+
+  it('ignores a file read earlier when the yearly figures are chosen', () => {
+    const r = validate(reference(), usage);
+    expect(r.ok && 'measured' in r.input).toBe(false);
+    expect(r.ok && r.input.quick.importNormalKwh).toBe(2000);
+  });
+});
+
 describe('parseDecimal', () => {
   it('reads whole numbers and a decimal comma, ignoring spaces', () => {
     expect(parseDecimal('3500')).toBe(3500);
