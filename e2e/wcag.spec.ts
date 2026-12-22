@@ -50,7 +50,8 @@ for (const [name, go] of Object.entries(states)) {
       expect(await sideways(page), 'text spacing').toBeLessThanOrEqual(0);
       expect(await cutOff(page), 'text spacing').toEqual([]);
       await spacing.evaluate((s) => (s as HTMLStyleElement).remove());
-      const large = await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+      // a wide font, so the outcome doesn't depend on which fonts the computer has
+      const large = await page.addStyleTag({ content: 'html { font-size: 200% !important; font-family: Verdana, "DejaVu Sans", sans-serif !important; }' });
       // poll: the chart redraws a moment after its box changes
       await expect.poll(() => sideways(page), 'text at 200%').toBeLessThanOrEqual(0);
       await expect.poll(() => cutOff(page), 'text at 200%').toEqual([]);
@@ -139,7 +140,7 @@ test('long business details fit, and the email and phone links are 44 px high @a
   await page.setViewportSize({ width: 320, height: 640 });
   expect(await sideways(page), '320 px').toBeLessThanOrEqual(0);
   await page.setViewportSize({ width: 393, height: 700 });
-  await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+  await page.addStyleTag({ content: 'html { font-size: 200% !important; font-family: Verdana, "DejaVu Sans", sans-serif !important; }' });
   expect(await sideways(page), 'text at 200% on a phone').toBeLessThanOrEqual(0);
 });
 
