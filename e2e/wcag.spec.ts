@@ -51,8 +51,9 @@ for (const [name, go] of Object.entries(states)) {
       expect(await cutOff(page), 'text spacing').toEqual([]);
       await spacing.evaluate((s) => (s as HTMLStyleElement).remove());
       const large = await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
-      expect(await sideways(page), 'text at 200%').toBeLessThanOrEqual(0);
-      expect(await cutOff(page), 'text at 200%').toEqual([]);
+      // poll: the chart redraws a moment after its box changes
+      await expect.poll(() => sideways(page), 'text at 200%').toBeLessThanOrEqual(0);
+      await expect.poll(() => cutOff(page), 'text at 200%').toEqual([]);
       await large.evaluate((s) => (s as HTMLStyleElement).remove());
       await page.setViewportSize({ width: 320, height: 640 }); // also what happens when a phone is turned
       await expect.poll(() => sideways(page), '320 px').toBeLessThanOrEqual(0);
