@@ -4,6 +4,6 @@ import tseslint from 'typescript-eslint';
 
 // ponytail: .astro files are covered by `astro check`, not ESLint; add eslint-plugin-astro if pages grow logic
 export default defineConfig(
-  { ignores: ['dist/', '.astro/', '.superpowers/', 'node_modules/'] },
+  { ignores: ['dist/', '.astro/', '.superpowers/', '.worktrees/', 'node_modules/'] },
   tseslint.configs.recommended,
 );
